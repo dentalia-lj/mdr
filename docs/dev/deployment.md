@@ -174,7 +174,8 @@ way.
 | `caddy` | HTTP Basic reverse proxy, the sole ingress | `caddy:2.11.9` |
 
 `postgres` and `caddy` run stock images that `scripts/deploy.sh` never pulls;
-a tag change needs the manual step in § 5.1.
+a `caddy` tag change, or a new Postgres minor release on the floating
+`postgres:16` tag, needs the manual step in § 5.1.
 
 **There is no `scheduler` service.** The ten crons run on the queue as perpetual
 self-deferring `scheduler.tick` jobs, re-armed on every worker start by
@@ -433,7 +434,7 @@ git pull
 a forgotten `git pull` still prints "Deployed and verified", against old code.
 Pull first, every time.
 
-Three kinds of change it does not carry, because they live outside what it
+Four kinds of change it does not carry, because they live outside what it
 rebuilds and restarts:
 
 - **The `caddy` image tag in `docker-compose.yml`** (2.8 -> 2.11.9 on
@@ -444,6 +445,34 @@ rebuilds and restarts:
   docker compose up -d --no-deps caddy    # recreates it on the new image
   docker compose exec caddy caddy version # confirm
   ```
+
+- **A Postgres minor release.** `postgres:16` is a floating tag, so a new
+  16.x (security fixes) reaches the server only by pulling it by hand; no
+  commit changes anything. A minor release reuses the data directory as it is
+  (the release notes say "A dump/restore is not required for those running
+  16.X"), but there is one database and no replica, so the recreate takes it
+  away for roughly 10-30 seconds. Stop `worker` first: on a lost connection it
+  exits by design, and a job it was running stays `running` until the
+  30-minute visibility timeout before it is retried. `web` opens a connection
+  per request and recovers by itself; requests in the gap, the webshop API's
+  included, fail. Avoid minute :07, when the hourly backup runs; for a dump
+  taken immediately before, run `./scripts/backup.sh hourly` first.
+  ```bash
+  docker compose pull postgres
+  docker compose stop worker                 # graceful: finishes or releases its job
+  docker compose up -d --no-deps postgres    # recreates it on the new image
+  docker compose ps postgres                 # wait for (healthy)
+  docker compose start worker
+  docker compose exec postgres psql -U dentalia -d dentalia -Atc "select version()"
+  ```
+  Then read the release's "Migration to Version 16.x" section for REINDEX
+  advice and check it against the indexes the schema has. For 16.16
+  (checked 2026-11-25, server on 16.15) the only affected kind in use is GIN:
+  `item_mirror_name_trgm` (`gin_trgm_ops`, 5 MB), reindex recommended only if
+  corruption is suspected, and cheap either way:
+  `docker compose exec postgres psql -U dentalia -d dentalia -c "REINDEX INDEX CONCURRENTLY item_mirror_name_trgm"`.
+  No `bpchar` columns and no `pg_trgm` GiST indexes, and `pg_trgm` ships in
+  the image, so its rebuild comes with the pull.
 
 - **`Caddyfile` or `caddy/users/`.** `deploy.sh` restarts `worker` and `web`
   only. After a pull that touched either, `docker compose restart caddy`, then confirm the

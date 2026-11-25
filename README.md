@@ -119,7 +119,7 @@ Change code in the repository, never in the server's checkout: a local edit
 there makes the next `git pull` refuse or merge.
 
 It restarts `worker` and `web` only. A pull that touched `Caddyfile` needs
-`docker compose restart caddy` (plain `up -d` keeps the old config), one that changed the `caddy` image tag needs `docker compose pull caddy && docker compose up -d --no-deps caddy`, and one that touched `playbooks/` needs the
+`docker compose restart caddy` (plain `up -d` keeps the old config), one that changed the `caddy` image tag needs `docker compose pull caddy && docker compose up -d --no-deps caddy`, a Postgres minor release is pulled by hand with a short outage, and one that touched `playbooks/` needs the
 database updated too, since the pipeline reads playbooks from there
 ([deployment.md § 5.1](docs/dev/deployment.md)).
 
