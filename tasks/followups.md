@@ -257,6 +257,7 @@ _Retired from this index when they were ruled or closed, all six with their full
 - [ ] 2026-11-18 [checkup-clear-date] RHEIN 83 DA-806/DA-812 (expiry 2024-09-07 before issue) need the expiry cleared, and no path clears a date: the approve form drops empty values (`_structured_edits`) and GATE would store "None". Small change in both; propose before building
 - [ ] 2026-11-18 [checkup-supplier-certs] /checkup 2026-11-18: 11 High declarations cite an expired certificate with no renewal on file (EX-1142 HASSBIO 22 items, EX-726 Dental World 9, EX-775, 885, 890, 1238, 390, 2040, 2011, 2048, 451). Ask suppliers for the MDR certificate or the notified-body transition letter. Report: https://claude.ai/artifact/QJT5H8yLCegAEXoDvLgLrn
 - [ ] 2026-11-18 [checkup-local-cleanup] Local `rehearsal_checkup` database and the production dump in the 11-18 session scratchpad remain; delete on Denis's go. Commit 10f9378 (issue = expiry is `date-insane`) is local, not pushed
+- [ ] 2026-11-30 [bc-class-export] Class export for Nataša built (`docs/private/exports/2026-11-30-razred-mp-za-bc.xlsx`: 387 to import, 29 to review). Open: does BC accept `RAZRED III` / `RAZRED IS` (no item carries either today); the real upload field name; Dental World IFU 712 "Classe III" (4 items) unread; whether to do the per-article read for the 1,108 BC-blank items linked to 231 documents that state several classes or none (~half a day + review)
 
 ### Ops, tests and configuration
 

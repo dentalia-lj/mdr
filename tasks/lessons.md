@@ -242,3 +242,8 @@ the whole table, not only the task that just changed.
 - Rule: before a build or pull on Denis's machine that downloads more than a few hundred MB, say what it fetches, its size and a time estimate, and why it has to run locally, then start it.
 - Why: for the Playwright 1.61 -> 1.65.2 bump I started `docker compose build worker test` with no word on cost; it pulled an 875 MB browser layer at ~350 KB/s for about 40 minutes. Denis asked "why are we doing this now to my dev?" only once it was slow.
 - How to apply: check layer sizes first (registry manifest, as done afterwards) and give the figure in the same message that starts the build; offer the alternative (commit unverified, build on the server) in one line.
+
+## 2026-12-01 A pasted email is a to-do list, not a go: say the plan first
+- Rule: when Denis pastes a thread or message with several asks, reply first with what I would check and how (which system, read or write), and start only on his go. That holds for read-only work on production too.
+- Why: Denis pasted Nataša's "artikli" thread with no words of his own. I ran about ten SSH sessions against the production server: psql reads, the `/bc-push` preview logic inside the `web` container, a read of `.env` flags. Then I came back with three decisions for him. He asked "what are you doing? you need to tell me first, before starting".
+- How to apply: a paste with no instruction gets a short plan (asks, intended checks, where they run) and a question, never tool calls against the server.
