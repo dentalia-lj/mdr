@@ -534,10 +534,10 @@ class Bc:
     #: than none, since some servers read it as an anonymous identity.
     username: str = ""
     password: str = ""
-    #: Items the drift cron may re-evaluate per run. A rolling window over the
-    #: catalogue rather than a full sweep: at 1000/day a 16k catalogue comes
-    #: round about every 16 days, and an unchanged item costs a diff and no
-    #: PATCH. Raise it when the write path has proven itself against real BC.
+    #: Items the drift cron may queue per day. Every linked item is compared
+    #: each day and only the ones with something to send are queued, longest
+    #: waiting first; this bounds the PATCHes, not the comparison. Anything over
+    #: it is still different tomorrow and goes then.
     drift_cap: int = 1000
 
 

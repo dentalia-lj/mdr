@@ -116,6 +116,82 @@ def _wire(value) -> str:
     return "true" if value is True else "false" if value is False else str(value)
 
 
+#: Every item the pipeline has reached, oldest push first and never-pushed
+#: before that, so a capped caller takes the longest-waiting changes first.
+_CANDIDATES_SQL = """
+SELECT m.item_ref
+  FROM item_mirror m
+  JOIN item_document d ON d.item_ref = m.item_ref
+  LEFT JOIN bc_push_log l ON l.item_ref = m.item_ref
+ GROUP BY m.item_ref
+ ORDER BY max(l.pushed_at) ASC NULLS FIRST, m.item_ref
+"""
+
+_LAST_SENT_MANY_SQL = """
+SELECT DISTINCT ON (item_ref, field) item_ref, field, new_value
+  FROM bc_push_log
+ WHERE item_ref = ANY(%s) AND http_status BETWEEN 200 AND 299
+ ORDER BY item_ref, field, pushed_at DESC, id DESC
+"""
+
+_PUSHED_TODAY_MANY_SQL = """
+SELECT DISTINCT item_ref
+  FROM bc_push_log
+ WHERE item_ref = ANY(%s) AND pushed_at >= date_trunc('day', now())
+"""
+
+
+def pending_changes(conn, *, today: date, base_url: str, link_key: str) -> dict:
+    """Which items a push would actually write to, and what.
+
+    The same rule `_push` applies, run over every candidate at once: values
+    from `bc_fields`, compared with what BC last accepted, minus items already
+    attempted today. The bulk preview and the drift cron both select with this,
+    so neither can disagree with the job it queues, and the cron queues only
+    items with something to send.
+
+    Selection has to be by difference, not by age. `_push` writes a ledger row
+    only when it PATCHes, so an unchanged item's last push never moves forward;
+    a window ordered by the oldest push picked the same unchanged items every
+    day and never reached the rest (2026-12-01).
+    """
+    refs = [r["item_ref"] for r in conn.execute(_CANDIDATES_SQL).fetchall()]
+    counts = {"changing": 0, "unchanged": 0, "too_soon": 0}
+    if not refs:
+        return {"rows": [], "counts": counts}
+
+    holdings: dict[str, list] = {ref: [] for ref in refs}
+    for r in conn.execute(HOLDINGS_FOR_MANY_SQL, (refs,)).fetchall():
+        holdings[r["item_ref"]].append(r)
+
+    last: dict[str, dict[str, str]] = {}
+    for r in conn.execute(_LAST_SENT_MANY_SQL, (refs,)).fetchall():
+        last.setdefault(r["item_ref"], {})[r["field"]] = r["new_value"]
+
+    pushed_today = {r["item_ref"] for r in
+                    conn.execute(_PUSHED_TODAY_MANY_SQL, (refs,)).fetchall()}
+
+    rows = []
+    for ref in refs:
+        fields = bc_fields.fields_for(
+            ref, holdings[ref], processed=bool(holdings[ref]), today=today,
+            base_url=base_url, link_key=link_key,
+        )
+        if fields is None:
+            continue
+        sent = last.get(ref, {})
+        changed = {k: v for k, v in fields.items() if sent.get(k) != _wire(v)}
+        if not changed:
+            counts["unchanged"] += 1
+            continue
+        if ref in pushed_today:
+            counts["too_soon"] += 1
+            continue
+        rows.append({"item_ref": ref, "changed": changed, "first_send": not sent})
+    counts["changing"] = len(rows)
+    return {"rows": rows, "counts": counts}
+
+
 def handle_bc_push(conn, job: dict, *, client=None) -> dict:
     cfg = load_config()
     # The running handler is never given a client, so it builds one -- and only

@@ -44,6 +44,7 @@ from app.periods import (  # noqa: F401  -- re-export, imported by name elsewher
 _period_key_days = period_key_days
 from app import health
 from app.config import Config, Scheduler, load_config
+from app.handlers.bc_push import pending_changes
 from app.handlers.report import (
     dead_job_count,
     expiring_documents,
@@ -543,14 +544,17 @@ def _tick_bc_push_drift(conn, *, enabled: bool, batch: int, cap: int,
                         now: dt.datetime) -> dict:
     """Bring Business Central back in step with the registry.
 
-    **A rolling window, not change detection.** These values move without anyone
+    **Selection by difference, not by age.** These values move without anyone
     touching a row -- a document reaches its expiry date, a certificate is
-    suspended -- so every item has to come round again regardless, and detecting
-    "what changed" would still miss the ones that changed by the calendar.
-    Oldest-pushed first, never-pushed before that.
+    suspended -- so every item is re-evaluated each day, and only the items
+    with something to send are queued (`bc_push.pending_changes`, the same
+    comparison the bulk preview shows and `bc.push` applies). It used to be a
+    rolling window over the oldest push, which never rotated: `bc.push` writes
+    a ledger row only when it PATCHes, so an unchanged item's last push never
+    moved and the same window was picked every day (2026-12-01).
 
-    Cheap to be wrong about: `bc.push` recomputes and diffs, so an item that
-    turns out unchanged costs one query and no PATCH.
+    `cap` bounds the PATCHes queued per day, longest-waiting first. Anything
+    beyond it is still different tomorrow and is taken then.
 
     Gated on the write flag AND its own `scheduler.bc_push_drift_enabled`. A
     queue full of pushes that will be withheld is noise, not safety, so the work
@@ -578,17 +582,14 @@ def _tick_bc_push_drift(conn, *, enabled: bool, batch: int, cap: int,
 
 
 def _enqueue_bc_push_drift(conn, *, batch: int, cap: int, now: dt.datetime) -> dict:
-    """The day's selection, split into `bc.push` batches."""
-    rows = conn.execute(
-        "SELECT m.item_ref, max(l.pushed_at) AS last_push "
-        "  FROM item_mirror m "
-        "  JOIN item_document d ON d.item_ref = m.item_ref "
-        "  LEFT JOIN bc_push_log l ON l.item_ref = m.item_ref "
-        " GROUP BY m.item_ref "
-        " ORDER BY last_push ASC NULLS FIRST, m.item_ref "
-        " LIMIT %s",
-        (cap,),
-    ).fetchall()
+    """The day's selection, split into `bc.push` batches.
+
+    Values are computed with the same config `bc.push` loads, so the URL and
+    link key compared here are the ones the job would send."""
+    web = load_config().web
+    pending = pending_changes(conn, today=dt.date.today(),
+                              base_url=web.public_base_url, link_key=web.bc_link_key)
+    rows = pending["rows"][:cap]
 
     refs = [r["item_ref"] for r in rows]
     enqueued = batches = 0

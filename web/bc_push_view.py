@@ -18,7 +18,6 @@ import datetime as dt
 from fastapi import Depends, Form, Request
 from fastapi.responses import HTMLResponse, RedirectResponse
 
-from app import bc_fields
 from app import queue
 from app.config import load_config
 from app.handlers import bc_push
@@ -29,107 +28,30 @@ from app.handlers import bc_push
 PREVIEW_LIMIT = 1000
 
 #: No LIMIT -- review finding I1: an SQL-limited sample diffed only ITS 1.000
-#: rows made "changing"/"unchanged" and the row-cap note disagree (a sample
-#: could be "3 to send" while the note claimed "the first 1.000 of 1.247
-#: differences"). Measured against the live catalogue 2026-09-11 (4.701
-#: candidates, the whole item_mirror/item_document join, no bc_push_log
-#: rows -- writes have never run): candidate list 16ms, holdings join 73ms,
-#: last-sent join 9ms, the Python diff loop 31ms, 128ms end to end -- inside
-#: the controller's 1s line by 8x. `plan()` diffs everything and caps only
-#: the DISPLAY list, in Python, after the diff, so the heading and the
-#: row-cap note are computed from the same number and can never disagree.
-#: Revisit this if the item_document-linked slice of the catalogue grows to
-#: something like 10x today's -- the 1.000 cap stays a display/apply-batch
-#: limit either way, this comment is only about whether the diff itself
-#: stays cheap enough to compute in full on every page load.
-_CANDIDATES = """
-SELECT m.item_ref
-  FROM item_mirror m
-  JOIN item_document d ON d.item_ref = m.item_ref
-  LEFT JOIN bc_push_log l ON l.item_ref = m.item_ref
- GROUP BY m.item_ref
- ORDER BY max(l.pushed_at) ASC NULLS FIRST, m.item_ref
-"""
-
-#: **The stage's own query, not a second one.** A preview that computes the rule
-#: differently from the job is worse than no preview: it is a wrong answer an
-#: operator acts on. This one used to join `eudamed_certificate` on the bare
-#: `cert_number`, unscoped by SRN and unfiltered by revision, while
-#: `bc.push` had gone SRN-scoped on 2026-09-11 — so for 55 of the
-#: 123 production documents carrying a certificate number (640 production-linked
-#: items, measured 2026-09-14) the page could show a foreign company's
-#: withdrawal and the run would send the opposite. See `bc_push._HOLDINGS_SELECT`.
-_HOLDINGS = bc_push.HOLDINGS_FOR_MANY_SQL
-
-_LAST_SENT = """
-SELECT DISTINCT ON (item_ref, field) item_ref, field, new_value
-  FROM bc_push_log
- WHERE item_ref = ANY(%s) AND http_status BETWEEN 200 AND 299
- ORDER BY item_ref, field, pushed_at DESC, id DESC
-"""
-
-
-#: Items already attempted today, accepted or refused. A bulk apply sends them
-#: nothing (`bc_push._PUSHED_TODAY_SQL`, the once-a-day rule), so the preview
-#: leaves them out and counts them rather than offering what the job would skip.
-_PUSHED_TODAY = """
-SELECT DISTINCT item_ref
-  FROM bc_push_log
- WHERE item_ref = ANY(%s) AND pushed_at >= date_trunc('day', now())
-"""
-
-
-def _wire(value) -> str:
-    return "true" if value is True else "false" if value is False else str(value)
+#: rows made "changing"/"unchanged" and the row-cap note disagree. The diff
+#: runs over every candidate (`bc_push.pending_changes`, measured 128ms end to
+#: end on 4.701 candidates, 2026-09-11) and only the DISPLAY list is capped,
+#: so the heading and the row-cap note come from the same number.
+#:
+#: **The stage's own rule, not a second one.** A preview that computes the rule
+#: differently from the job is a wrong answer an operator acts on (2026-09-14:
+#: an unscoped certificate join here disagreed with `bc.push` on 640 items).
+#: `pending_changes` is shared with the job module and the drift cron.
 
 
 def plan(conn, cfg, *, limit: int = PREVIEW_LIMIT) -> dict:
     """What a bulk run would send, without sending it.
 
-    Diffs the WHOLE candidate pool, not a sample -- see the note on
-    `_CANDIDATES`. `limit` caps only the DISPLAY list, applied here in
-    Python after the diff, so `counts["changing"]` (the heading) and
-    `total_differences` (the row-cap note) are always the same number.
+    `limit` caps only the DISPLAY list, after the diff, so
+    `counts["changing"]` (the heading) and `total_differences` (the row-cap
+    note) are always the same number.
     """
-    refs = [r["item_ref"] for r in conn.execute(_CANDIDATES).fetchall()]
-    if not refs:
-        return {"rows": [], "counts": {"changing": 0, "unchanged": 0,
-                                       "too_soon": 0},
-                "total_differences": 0}
-
-    holdings: dict[str, list] = {ref: [] for ref in refs}
-    for r in conn.execute(_HOLDINGS, (refs,)).fetchall():
-        holdings[r["item_ref"]].append(r)
-
-    last: dict[str, dict[str, str]] = {}
-    for r in conn.execute(_LAST_SENT, (refs,)).fetchall():
-        last.setdefault(r["item_ref"], {})[r["field"]] = r["new_value"]
-
-    pushed_today = {r["item_ref"] for r in conn.execute(_PUSHED_TODAY, (refs,)).fetchall()}
-
-    today = dt.date.today()
-    rows, unchanged, too_soon = [], 0, 0
-    for ref in refs:
-        fields = bc_fields.fields_for(
-            ref, holdings[ref], processed=bool(holdings[ref]), today=today,
-            base_url=cfg.public_base_url, link_key=cfg.bc_link_key,
-        )
-        if fields is None:
-            continue
-        sent = last.get(ref, {})
-        changed = {k: v for k, v in fields.items() if sent.get(k) != _wire(v)}
-        if not changed:
-            unchanged += 1
-            continue
-        if ref in pushed_today:
-            too_soon += 1
-            continue
-        rows.append({"item_ref": ref, "changed": changed,
-                     "first_send": not sent})
-    return {"rows": rows[:limit],
-            "counts": {"changing": len(rows), "unchanged": unchanged,
-                       "too_soon": too_soon},
-            "total_differences": len(rows)}
+    result = bc_push.pending_changes(
+        conn, today=dt.date.today(),
+        base_url=cfg.public_base_url, link_key=cfg.bc_link_key)
+    return {"rows": result["rows"][:limit],
+            "counts": result["counts"],
+            "total_differences": result["counts"]["changing"]}
 
 
 def register_routes(app, templates, conn_factory, cfg, batch: int = 200,

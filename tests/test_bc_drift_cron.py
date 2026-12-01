@@ -6,10 +6,9 @@ push-on-demand-only design would leave BC holding whatever was true the day
 somebody last pressed the button -- and 86 production documents were already
 past expiry on 2026-09-04.
 
-Selection is a rolling window, oldest-pushed first, not change detection. Expiry
-moves with time alone, so every item has to come round again anyway, and
-`bc.push` is a no-op when nothing differs: an unchanged item costs one diff
-query and no PATCH.
+Selection is by difference: every linked item is compared each day (expiry
+moves with time alone, so none can be skipped) and only the ones with
+something to send are queued, longest-waiting first, up to the cap.
 """
 
 from __future__ import annotations
@@ -87,7 +86,7 @@ def test_the_oldest_push_comes_round_before_a_newer_one(conn, processed_item):
 
 
 def test_the_cap_bounds_one_run(conn, processed_item):
-    """A rolling sweep over 15.958 items must not become one run."""
+    """A catalogue's worth of differences must not become one run."""
     for _ in range(3):
         processed_item()
 
@@ -196,3 +195,81 @@ def test_a_switched_off_day_is_not_spent(conn, processed_item):
                         now=NOW + dt.timedelta(hours=8))
 
     assert len(_enqueued(conn)) == 1
+
+
+# --------------------------------------------------------------------------- #
+# Selection is by difference, not by age (2026-12-01).
+#
+# `bc.push` writes a ledger row only when it PATCHes, so an item whose values
+# already match BC never gets a newer `pushed_at`. A window ordered by the
+# oldest push therefore picked the same unchanged items every day, and a
+# change on any item outside that window never reached BC.
+# --------------------------------------------------------------------------- #
+
+def _record_current_values(conn, item_ref, *, minutes_ago):
+    """Ledger rows equal to what `bc.push` would send today: BC already agrees."""
+    from datetime import date
+
+    from app import bc_fields
+    from app.config import load_config
+    from app.handlers.bc_push import _HOLDINGS_SQL
+
+    cfg = load_config()
+    holdings = conn.execute(_HOLDINGS_SQL, (item_ref,)).fetchall()
+    fields = bc_fields.fields_for(
+        item_ref, holdings, processed=True, today=date.today(),
+        base_url=cfg.web.public_base_url, link_key=cfg.web.bc_link_key)
+    for field, value in fields.items():
+        wire = "true" if value is True else "false" if value is False else str(value)
+        conn.execute(
+            "INSERT INTO bc_push_log (item_ref, field, new_value, http_status, "
+            "pushed_at) VALUES (%s,%s,%s,204,%s)",
+            (item_ref, field, wire, NOW - dt.timedelta(minutes=minutes_ago)))
+
+
+def test_an_item_already_matching_bc_is_not_selected(conn, processed_item):
+    """Nothing to write means nothing to queue."""
+    item = processed_item()
+    _record_current_values(conn, item, minutes_ago=10_000)
+
+    result = _tick_bc_push_drift(conn, enabled=True, batch=200, cap=10, now=NOW)
+
+    assert result["enqueued"] == 0
+    assert _enqueued(conn) == []
+
+
+def test_a_changed_item_is_selected_ahead_of_an_older_unchanged_one(conn, processed_item):
+    """The bug: with cap 1 the old window picked the unchanged item with the
+    oldest push, every day, and the changed one never came round."""
+    stale_but_same = processed_item()
+    _record_current_values(conn, stale_but_same, minutes_ago=50_000)
+    changed = processed_item(pushed_minutes_ago=5)
+
+    _tick_bc_push_drift(conn, enabled=True, batch=200, cap=1, now=NOW)
+
+    assert _enqueued(conn) == [[changed]]
+
+
+def test_an_expiry_reaches_bc_with_no_row_touched(conn, processed_item):
+    """A declaration lapsing by the calendar is a change, though no row moved."""
+    item = processed_item()
+    _record_current_values(conn, item, minutes_ago=10_000)
+    conn.execute(
+        "UPDATE document SET validity_to = '2020-01-01' WHERE doc_id = "
+        "(SELECT doc_id FROM item_document WHERE item_ref = %s)", (item,))
+
+    _tick_bc_push_drift(conn, enabled=True, batch=200, cap=10, now=NOW)
+
+    assert _enqueued(conn) == [[item]]
+
+
+def test_an_item_pushed_today_waits_for_tomorrow(conn, processed_item):
+    """The once-a-day rule: `bc.push` would skip it, so it must not spend the cap."""
+    item = processed_item()
+    conn.execute(
+        "INSERT INTO bc_push_log (item_ref, field, new_value, http_status, pushed_at) "
+        "VALUES (%s,'pteWarehouseURL','stale',500,now())", (item,))
+
+    result = _tick_bc_push_drift(conn, enabled=True, batch=200, cap=10, now=NOW)
+
+    assert result["enqueued"] == 0
