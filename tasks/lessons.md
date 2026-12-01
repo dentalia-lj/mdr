@@ -247,3 +247,8 @@ the whole table, not only the task that just changed.
 - Rule: when Denis pastes a thread or message with several asks, reply first with what I would check and how (which system, read or write), and start only on his go. That holds for read-only work on production too.
 - Why: Denis pasted Nataša's "artikli" thread with no words of his own. I ran about ten SSH sessions against the production server: psql reads, the `/bc-push` preview logic inside the `web` container, a read of `.env` flags. Then I came back with three decisions for him. He asked "what are you doing? you need to tell me first, before starting".
 - How to apply: a paste with no instruction gets a short plan (asks, intended checks, where they run) and a question, never tool calls against the server.
+
+## 2026-12-01 Invoice hours come from Toggl, not a reconstruction
+- Rule: "what I did last month, for the invoice" means read the month's Toggl entries on the dentalia project first. Toggl is the billed record. Session reconstruction is only for days Toggl lacks, labelled as such.
+- Why: I rebuilt November from session logs (38 h) and built invoice lines on it. Toggl already held 30.5 h, entered day by day by the same sessions. Denis caught the mismatch from the invoice lines.
+- How to apply: list Toggl entries for the period, sum by tag, draft invoice lines from those; then, if asked, compare with transcripts and show the gaps as a separate note, never in the invoice figure.
