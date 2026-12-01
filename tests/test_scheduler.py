@@ -711,7 +711,7 @@ def test_the_sweep_tick_marks_due_and_emits_nothing(conn):
     _seed_trusted_manufacturer(conn, "TICKCO", "XX-MF-6")
     conn.execute(
         "INSERT INTO eudamed_sweep_state (canonical_name, last_swept_at) "
-        "VALUES ('TICKCO', now() - interval '200 days')")
+        "VALUES ('TICKCO', %s)", (NOW - dt.timedelta(days=200),))
 
     result = _tick_eudamed_sweep_due(conn, Scheduler(), now=NOW)
 
@@ -733,7 +733,7 @@ def test_a_manufacturer_swept_recently_is_not_marked_due(conn):
     _seed_trusted_manufacturer(conn, "FRESHCO", "XX-MF-5")
     conn.execute(
         "INSERT INTO eudamed_sweep_state (canonical_name, last_swept_at) "
-        "VALUES ('FRESHCO', now() - interval '3 days')")
+        "VALUES ('FRESHCO', %s)", (NOW - dt.timedelta(days=3),))
 
     _tick_eudamed_sweep_due(conn, Scheduler(), now=NOW)
 
