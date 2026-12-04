@@ -81,10 +81,10 @@
                    aria-label="Tick {{ r.item_ref }}"
                    {{- " data-refused" if r.refused }}{{ " disabled" if r.linked }}{{ " checked" if r.linked }}></td>
         <td>{{ fm.chip(m.kind) }}</td>
-        <td>{{ fm.number(m.printed_head, m.printed_match) }}</td>
+        <td>{{ fm.number(m.printed_head, m.printed_match, m.printed_tail) }}</td>
         <td class="ref"><a href="/items/{{ r.item_ref }}" target="_blank" rel="noopener">
-          {%- if m.via_maker %}{{ fm.number(r.item_ref, "") }}{% else %}{{ fm.number(m.bc_head, m.bc_match) }}{% endif %}</a></td>
-        <td>{{ r.name }}{% if m.via_maker %} <span class="hint-inline">maker's number {{ fm.number(m.bc_head, m.bc_match) }}</span>{% endif %}</td>
+          {%- if m.via_maker %}{{ fm.number(r.item_ref, "") }}{% else %}{{ fm.number(m.bc_head, m.bc_match, m.bc_tail) }}{% endif %}</a></td>
+        <td>{{ r.name }}{% if m.via_maker %} <span class="hint-inline">maker's number {{ fm.number(m.bc_head, m.bc_match, m.bc_tail) }}</span>{% endif %}</td>
         <td><span class="dchips">{% for t in doc_types %}<span class="dchip{{ ' on' if r.has[t] }}">{{ type_short[t] }}</span>{% endfor %}</span></td>
       </tr>
       {% endfor %}

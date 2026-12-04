@@ -2,9 +2,10 @@
 
 A filed document has no item link: VALIDATE found no Business Central number
 of its manufacturer in what it prints. This check looks again, more loosely,
-and only suggests. Three kinds, strongest first: the same number once spaces,
+and only suggests. Four kinds, strongest first: the same number once spaces,
 dots and dashes are dropped; the same number once leading zeros are dropped;
-one number is the other with something in front.
+one number is the other with something in front; and, since 2026-12-04, one
+number is the other with one to three letters added at the end.
 """
 from __future__ import annotations
 
@@ -14,7 +15,7 @@ import uuid
 import pytest
 
 from web import filed_matches
-from web.filed_matches import EXACT, PREFIX, ZEROS
+from web.filed_matches import EXACT, PREFIX, SUFFIX, ZEROS
 
 
 @pytest.mark.parametrize("printed, item_ref, mfr_ref, kind", [
@@ -34,6 +35,17 @@ from web.filed_matches import EXACT, PREFIX, ZEROS
     ("151SS", "02T151SS", None, PREFIX),
     ("60111101", "11101", None, PREFIX),
     ("25002", "X-2", "60625002", PREFIX),
+    # one to three letters added at the end, on either side (Neodent doc 3651)
+    ("135.113-ET", "135.113", None, SUFFIX),
+    ("613813AN", "613813", None, SUFFIX),
+    ("2030-151-01", "2030-151-01E", None, SUFFIX),
+    ("003438", "X-1", "003438-O", SUFFIX),
+    # not a suffix
+    ("1234AN", "1234", None, None),          # fewer than 5 characters left
+    ("613813ANSI", "613813", None, None),    # four letters
+    ("61381312", "613813", None, None),      # digits added, not letters
+    ("613813AN", "613813WW", None, None),    # two different suffixes
+    ("ABCDEFG", "ABCDE", None, None),        # a word, not a number and a suffix
     # not a match
     ("541", "6050541", None, None),          # printed side too short for a prefix
     ("60111101", "1101", None, None),        # BC side too short for a prefix
@@ -87,7 +99,7 @@ def test_a_filed_document_is_listed_under_its_strongest_kind(conn):
     assert [(r.doc_id, r.kind) for r in found.rows] == [(doc, EXACT)]
     row = found.rows[0]
     assert (row.printed, row.item_ref, row.item_name, row.more) == ("541440", "541440", "TRIPLEX", 0)
-    assert found.counts == {EXACT: 1, PREFIX: 0, ZEROS: 0}
+    assert found.counts == {EXACT: 1, PREFIX: 0, SUFFIX: 0, ZEROS: 0}
 
 
 def test_only_the_manufacturers_own_items_are_compared(conn):
@@ -155,15 +167,17 @@ def test_rows_are_ordered_by_kind_then_manufacturer(conn):
     _refs(conn, prefix, ["0541"])
     zeros = _doc(conn, "ACO")
     _refs(conn, zeros, ["000529397"])
+    suffix = _doc(conn, "ACO")
+    _refs(conn, suffix, ["742012AN"])
     exact_b = _doc(conn, "BCO")
     _refs(conn, exact_b, ["742011"])
     exact_a = _doc(conn, "ACO")
     _refs(conn, exact_a, ["742012"])
 
     found = filed_matches.find(conn)
-    assert [r.doc_id for r in found.rows] == [exact_a, exact_b, prefix, zeros]
-    assert found.counts == {EXACT: 2, PREFIX: 1, ZEROS: 1}
-    assert found.total == 4
+    assert [r.doc_id for r in found.rows] == [exact_a, exact_b, prefix, suffix, zeros]
+    assert found.counts == {EXACT: 2, PREFIX: 1, SUFFIX: 1, ZEROS: 1}
+    assert found.total == 5
 
 
 def test_a_reading_that_is_not_a_list_is_skipped(conn):
@@ -184,7 +198,9 @@ def test_the_index_agrees_with_classify():
     numbers = ["541440", "0541440", "6050541", "0541", "541", "UP-1101", "1101-",
                "02T151SS", "151SS", "11101", "60111101", "1101", "000529397",
                "529397", "017", "17", "0", "0000", "606.20.110", "60620110",
-               "S-tip", "STIP", "A12345", "12345"]
+               "S-tip", "STIP", "A12345", "12345",
+               "135.113-ET", "135.113", "135113E", "135113ETXX", "12345AN", "1101AN",
+               "0012345AN", "ABCDEFG", "ABCDE"]
     items = [{"item_ref": n, "mfr_ref": None, "name": None,
               "k_item": filed_matches._key(n), "k_mfr": ""}
              for n in numbers]
@@ -217,6 +233,43 @@ def test_explain_shows_which_part_matched(printed, item_ref, mfr_ref, want):
     m = filed_matches.explain(printed, item_ref, mfr_ref, "NAME")
     assert (m.kind, m.printed_head, m.printed_match, m.bc_head, m.bc_match, m.via_maker) == want
     assert m.item_ref == item_ref and m.item_name == "NAME"
+    assert (m.printed_tail, m.bc_tail) == ("", "")
+
+
+@pytest.mark.parametrize("printed, item_ref, mfr_ref, want", [
+    # (printed match, printed tail, BC match, BC tail, matched on the maker's number)
+    ("135.113-ET", "135.113", None, ("135.113", "-ET", "135.113", "", False)),
+    ("2030-151-01", "2030-151-01E", None, ("2030-151-01", "", "2030-151-01", "E", False)),
+    ("613813AN", "X-1", "613 813", ("613813", "AN", "613 813", "", True)),
+])
+def test_explain_shows_the_suffix_apart_from_what_matched(printed, item_ref, mfr_ref, want):
+    m = filed_matches.explain(printed, item_ref, mfr_ref, "NAME")
+    assert m.kind == SUFFIX and (m.printed_head, m.bc_head) == ("", "")
+    assert (m.printed_match, m.printed_tail, m.bc_match, m.bc_tail, m.via_maker) == want
+
+
+def _publish(conn, item_ref, *, doc_type="DoC"):
+    doc = _doc(conn, None, status="production", doc_type=doc_type)
+    conn.execute("INSERT INTO item_document (item_ref, doc_id, match_basis, status) "
+                 "VALUES (%s, %s, 'ref-item', 'production')", (item_ref, doc))
+
+
+def test_an_item_that_already_has_a_current_document_of_the_type_is_marked(conn):
+    # Neodent doc 3651: 135.113-ET is close to 135.113, which another
+    # declaration already covers, so it may be a different product.
+    _maker(conn, "ACMECO", "901")
+    for ref in ("135.113", "135.114", "135.115"):
+        _item(conn, ref, "901")
+    _publish(conn, "135.113")
+    _publish(conn, "135.114", doc_type="IFU")       # another type: not covered
+    doc = _doc(conn, "ACMECO")
+    _refs(conn, doc, ["135.113-ET", "135.114-ET", "135.115-ET"])
+
+    [row] = filed_matches.find(conn).rows
+    assert [(m.item_ref, m.covered) for m in row.matches] == [
+        ("135.113", True), ("135.114", False), ("135.115", False)]
+    assert row.covered == 1
+    assert filed_matches.for_document(conn, doc).covered == 1
 
 
 def test_for_document_gives_one_documents_row(conn):

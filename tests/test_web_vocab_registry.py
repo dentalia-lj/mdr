@@ -721,7 +721,7 @@ def test_no_registry_template_carries_a_retired_word(retired):
         + "; ".join(bad))
 
 
-@pytest.mark.parametrize("selector", [".match-exact", ".match-prefix", ".match-zeros"])
+@pytest.mark.parametrize("selector", [".match-exact", ".match-prefix", ".match-suffix", ".match-zeros"])
 def test_the_filed_match_labels_are_readable(selector):
     """Today's "Filed, but maybe ours" labels: each ink on its own chip."""
     rule = _rule(STYLE.read_text(), selector)

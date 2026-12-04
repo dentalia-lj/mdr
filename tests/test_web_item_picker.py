@@ -868,6 +868,26 @@ def test_a_filed_documents_page_shows_the_close_items(client, conn):
     assert page.index('id="filed-match"') < page.index("Add items this document covers")
 
 
+def test_a_filed_documents_page_explains_a_suffix(client, conn):
+    _mfr(conn)
+    _item(conn, "135.113", "TITANIUM BASE")
+    doc_id = _doc(conn, "close-suffix", status="filed")
+    _prints(conn, doc_id, ["135.113-ET"])
+    live = _doc(conn, "close-suffix-live", status="production")
+    conn.execute("INSERT INTO item_document (item_ref, doc_id, match_basis, status) "
+                 "VALUES ('135.113', %s, 'ref-item', 'production')", (live,))
+    conn.commit()
+    page = client.get(f"/documents/{doc_id}").text
+    box = _text(re.search(r'<div class="match-box[^"]*" id="filed-match">.*?(?=<button)', page, re.S).group(0))
+    assert "Number differs by a suffix" in box
+    assert "with letters added at the end, or the other way round" in box
+    assert "can be a different product" in box
+    assert "135.113 TITANIUM BASE already covered" in box
+    body = client.get(f"/picker/{doc_id}").text
+    assert '<strong>135.113</strong>-ET' in body and 'data-pick="135.113"' in body
+    assert 'match-grp-suffix' in body
+
+
 def test_a_published_documents_page_has_no_close_items_box(client, conn):
     _mfr(conn)
     doc_id = _doc(conn, "close-published", status="production")

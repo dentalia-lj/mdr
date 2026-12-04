@@ -110,7 +110,13 @@ Each row says what was printed, the Business Central item it is close to (with
 |---|---|---|
 | **Same number** (green) | The same number once spaces, dots and dashes are dropped: `606.20.110` and `60620110` | Very likely ours. A number that is a word, such as `S-tip`, can match by chance |
 | **Prefix** (amber) | One number is the other with something in front: `0541` and `6050541`, `9331` and `UP-9331` | Probably ours: check the item name |
+| **Suffix** (purple) | One number is the other with one to three letters added at the end: `135.113-ET` and `135.113`, `613813AN` and `613813` | Check with care. Some manufacturers add letters for a market or a pack, others for a different product. Ask the manufacturer if you are not sure |
 | **Leading zeros** (blue) | The numbers differ only by zeros in front: `000529397` and `529397` | Probably ours. A short number such as `017` matches many items: check carefully |
+
+**Already covered** on a row means the item has a current document of the same
+type, so nothing is missing for it. When every item on a row is already covered,
+the document is often about another version of the product: leave it On file
+unless you know it is the same one.
 
 The first 12 rows show, in the order of the labels above; **See all N** opens the rest in place.
 Press **Open**: the document's page lists the same items above **Add items

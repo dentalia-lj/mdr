@@ -10,13 +10,23 @@ is filed although it is very likely ours. Measured on the server 2026-11-13:
 
 This looks again, more loosely, and only SUGGESTS: it writes nothing, and the
 person adds the item from the document page ("Find items this document
-covers..."). Three kinds, strongest first:
+covers..."). Four kinds, strongest first:
 
 * EXACT: the same number once spaces, dots and dashes are dropped and letters
   upper-cased;
 * ZEROS: the same number once leading zeros are dropped as well;
 * PREFIX: one number is the other with something in front (the printed side
-  at least 4 characters, the BC side at least 5 when it is the shorter one).
+  at least 4 characters, the BC side at least 5 when it is the shorter one);
+* SUFFIX (2026-12-04): one number is the other with one to three letters added
+  at the end, the number itself at least 5 characters and ending in a digit
+  (Neodent prints `135.113-ET` for BC's `135.113`). The weakest: the letters
+  are a market on one maker's numbers and another product on the next one's,
+  which is why VALIDATE folds them only under a playbook's `ref_normalize`.
+
+Each matched item also says whether it is already COVERED: it has a current
+document of the same type (`item_document_production`). All of Neodent's 79
+were, by a declaration printing the plain numbers, so the suffixed ones may
+well be other products.
 
 A manufacturer's items are `manufacturers.item_codes_resolver`, the rule GATE
 links with and the picker offers items with. Only the latest reading of the
@@ -37,17 +47,20 @@ from dataclasses import dataclass
 
 from app import manufacturers
 
-EXACT, ZEROS, PREFIX = "exact", "zeros", "prefix"
+EXACT, ZEROS, PREFIX, SUFFIX = "exact", "zeros", "prefix", "suffix"
 #: What the card calls each kind: the full name (the key above the table and
 #: the legend) and the short one (the label on a row). Order is the card's.
 WORDS = {
     EXACT: ("Same number in Business Central", "Same number"),
     PREFIX: ("Number differs by a prefix", "Prefix"),
+    SUFFIX: ("Number differs by a suffix", "Suffix"),
     ZEROS: ("Number differs by leading zeros", "Leading zeros"),
 }
-_ORDER = {EXACT: 0, ZEROS: 1, PREFIX: 2}
+_ORDER = {EXACT: 0, ZEROS: 1, PREFIX: 2, SUFFIX: 3}
 _MIN_PRINTED = 4     # printed side, when it is the shorter one of a prefix pair
 _MIN_BC = 5          # BC side, when it is the shorter one
+_MIN_STEM = 5        # the number without its suffix, on either side
+_SUFFIXED = re.compile(r"(.*[0-9])[A-Z]{1,3}")
 
 _FILED = """
 SELECT d.doc_id, d.type, d.canonical_manufacturer AS manufacturer,
@@ -78,6 +91,13 @@ def _key(s: str | None) -> str:
     return re.sub(r"[^0-9A-Za-z]", "", s or "").upper()
 
 
+def _stem(k: str) -> str | None:
+    """A normalised number without the one to three letters at its end, or
+    None when it has none or too little is left."""
+    m = _SUFFIXED.fullmatch(k)
+    return m[1] if m and len(m[1]) >= _MIN_STEM else None
+
+
 def _kind(p: str, b: str) -> str | None:
     """Two normalised numbers."""
     if not p or not b:
@@ -91,6 +111,8 @@ def _kind(p: str, b: str) -> str | None:
         return PREFIX
     if len(b) >= _MIN_BC and p.endswith(b):
         return PREFIX
+    if _stem(p) == b or _stem(b) == p:
+        return SUFFIX
     return None
 
 
@@ -116,11 +138,24 @@ def _split(raw: str, n: int) -> tuple[str, str]:
     return "", raw
 
 
+def _split_front(raw: str, n: int) -> tuple[str, str]:
+    """`raw` cut so the first part holds its first `n` letters and digits: the
+    part that matched, when the difference is a suffix."""
+    seen = 0
+    for i, c in enumerate(raw):
+        if c.isascii() and c.isalnum():
+            seen += 1
+            if seen == n:
+                return raw[:i + 1], raw[i + 1:]
+    return raw, ""
+
+
 @dataclass
 class Match:
-    """One BC item a printed number matches, and which part of each matched:
-    the shared part is always a tail of both (equal, equal once zeros go, or
-    one ends with the other), shown in bold on the card."""
+    """One BC item a printed number matches, and which part of each matched,
+    shown in bold on the card: the end of both numbers (equal, equal once
+    zeros go, or one ends with the other), or the start of both when the
+    difference is a suffix, which is then the `tail`."""
     item_ref: str
     item_name: str | None
     kind: str
@@ -131,6 +166,9 @@ class Match:
     bc_head: str
     bc_match: str
     via_maker: bool         # matched the manufacturer's number (mfr_ref), not the item's
+    printed_tail: str = ""  # what follows the matched part: the suffix
+    bc_tail: str = ""
+    covered: bool = False   # the item has a current document of the same type
 
 
 def explain(printed: str, item_ref: str, mfr_ref: str | None,
@@ -145,6 +183,13 @@ def explain(printed: str, item_ref: str, mfr_ref: str | None,
     if best is None:
         return None
     kind, bc, b, via_maker = best
+    if kind == SUFFIX:
+        n = min(len(p), len(b))
+        pm, pt = _split_front(printed, n)
+        bm, bt = _split_front(bc, n)
+        return Match(item_ref=item_ref, item_name=name, kind=kind, printed=printed,
+                     printed_head="", printed_match=pm, bc=bc, bc_head="", bc_match=bm,
+                     via_maker=via_maker, printed_tail=pt, bc_tail=bt)
     n = (len(p) if kind == EXACT else len(p.lstrip("0")) if kind == ZEROS
          else min(len(p), len(b)))
     ph, pm = _split(printed, n)
@@ -170,6 +215,12 @@ class Row:
     @property
     def match(self) -> Match:
         return self.matches[0]
+
+    @property
+    def covered(self) -> int:
+        """How many of the matched items already have a current document of
+        this document's type."""
+        return sum(m.covered for m in self.matches)
 
 
 @dataclass
@@ -197,7 +248,8 @@ class _Index:
         self.makers: dict[str, str | None] = {}
         self.exact: dict[str, set[str]] = defaultdict(set)
         self.zeros: dict[str, set[str]] = defaultdict(set)
-        self.suffix: dict[str, set[str]] = defaultdict(set)
+        self.tails: dict[str, set[str]] = defaultdict(set)
+        self.stems: dict[str, set[str]] = defaultdict(set)
         for it in items:
             ref = it["item_ref"]
             self.names[ref] = it["name"]
@@ -212,7 +264,10 @@ class _Index:
                 for i in range(1, len(b) - _MIN_PRINTED + 1):
                     tail = b[i:]
                     if printed is None or tail in printed:
-                        self.suffix[tail].add(ref)
+                        self.tails[tail].add(ref)
+                stem = _stem(b)
+                if stem:
+                    self.stems[stem].add(ref)
 
     def match(self, p: str) -> list[tuple[str, str]]:
         """(item_ref, kind) for every item `p` matches, strongest kind per item."""
@@ -229,9 +284,13 @@ class _Index:
         if p.lstrip("0"):
             put(self.zeros.get(p.lstrip("0"), ()), ZEROS)
         if len(p) >= _MIN_PRINTED:
-            put(self.suffix.get(p, ()), PREFIX)
+            put(self.tails.get(p, ()), PREFIX)
         for i in range(1, len(p) - _MIN_BC + 1):
             put(self.exact.get(p[i:], ()), PREFIX)
+        put(self.stems.get(p, ()), SUFFIX)
+        stem = _stem(p)
+        if stem:
+            put(self.exact.get(stem, ()), SUFFIX)
         return list(out.items())
 
 
@@ -241,6 +300,18 @@ def _refs(value: str) -> list[str]:
     except (TypeError, ValueError):
         return []
     return [r for r in refs if isinstance(r, str)] if isinstance(refs, list) else []
+
+
+def _mark_covered(conn, rows: list[Row]) -> None:
+    refs = sorted({m.item_ref for r in rows for m in r.matches})
+    if not refs:
+        return
+    held = {(h["item_ref"], h["type"]) for h in conn.execute(
+        "SELECT DISTINCT item_ref, type FROM item_document_production "
+        "WHERE item_ref = ANY(%s)", (refs,)).fetchall()}
+    for r in rows:
+        for m in r.matches:
+            m.covered = (m.item_ref, r.doc_type) in held
 
 
 def for_document(conn, doc_id: int) -> Row | None:
@@ -290,10 +361,11 @@ def find(conn, doc_id: int | None = None) -> Found:
                         printed=best_of[same[0]][1], item_ref=same[0],
                         item_name=idx.names[same[0]], more=len(same) - 1,
                         matches=matches, undated=d["undated"]))
-    # Listed in the card's order (WORDS: same number, prefix, leading zeros,
-    # the approved mockup), which is not `_ORDER`: that one only decides which
+    _mark_covered(conn, rows)
+    # Listed in the card's order (WORDS: same number, prefix, suffix, leading
+    # zeros; the approved mockup plus the suffix), which is not `_ORDER`: that one only decides which
     # kind a document falls under when it matches several ways.
     shown = {k: i for i, k in enumerate(WORDS)}
     rows.sort(key=lambda r: (shown[r.kind], r.manufacturer, r.doc_id))
-    counts = {k: sum(1 for r in rows if r.kind == k) for k in (EXACT, PREFIX, ZEROS)}
+    counts = {k: sum(1 for r in rows if r.kind == k) for k in WORDS}
     return Found(rows=rows, counts=counts)

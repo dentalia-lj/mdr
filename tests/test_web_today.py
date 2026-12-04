@@ -1051,6 +1051,31 @@ def test_the_filed_card_names_each_document_its_label_and_the_item(client, conn)
     assert page.index('id="today-links"') < page.index('id="today-filed"') < page.index('id="today-coverage"')
 
 
+def test_the_filed_card_suggests_a_number_with_a_suffix(client, conn):
+    _maker(conn, "ACMECO", "901")
+    for ref in ("135.113", "135.114", "135.115"):
+        _item(conn, ref, manufacturer="901")
+    open_doc = _filed(conn, "ACMECO", ["135.115-ET"])
+    part = _filed(conn, "ACMECO", ["135.114-ET", "135.115-ET"])
+    covered = _filed(conn, "ACMECO", ["135.113-ET", "135.114-ET"])
+    published = _doc(conn, status="production")
+    for ref in ("135.113", "135.114"):
+        conn.execute("INSERT INTO item_document (item_ref, doc_id, match_basis, status) "
+                     "VALUES (%s, %s, 'ref-item', 'production')", (ref, published))
+    conn.commit()
+
+    section = _section(client.get("/").text, "today-filed")
+    card = _text(section)
+    assert "Number differs by a suffix · 3" in card
+    assert 'class="match-chip match-suffix"' in section
+    assert '<span class="match-num"><strong>135.115</strong>-ET</span>' in section
+    rows = {d: _text(re.search(rf"<tr>(?:(?!</tr>).)*/documents/{d}\".*?</tr>", section, re.S).group(0))
+            for d in (open_doc, part, covered)}
+    assert "covered" not in rows[open_doc]
+    assert "1 of 2 already covered" in rows[part]
+    assert "all 2 already covered" in rows[covered]
+
+
 def test_the_filed_card_folds_the_rows_after_twelve(client, conn):
     _maker(conn, "ACMECO", "901")
     for n in range(14):

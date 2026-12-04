@@ -111,7 +111,13 @@ barvo:
 |---|---|---|
 | **Same number** (zelena) | Ista številka, ko odstranimo presledke, pike in pomišljaje: `606.20.110` in `60620110` | Zelo verjetno naš. Številka, ki je beseda, na primer `S-tip`, se lahko ujame po naključju |
 | **Prefix** (oranžna) | Ena številka je druga z nečim spredaj: `0541` in `6050541`, `9331` in `UP-9331` | Verjetno naš: preverite ime artikla |
+| **Suffix** (vijolična) | Ena številka je druga z eno do tremi črkami na koncu: `135.113-ET` in `135.113`, `613813AN` in `613813` | Preverite skrbno. Nekateri proizvajalci s črkami označijo trg ali pakiranje, drugi drug izdelek. Če niste prepričani, vprašajte proizvajalca |
 | **Leading zeros** (modra) | Številki se razlikujeta le po ničlah spredaj: `000529397` in `529397` | Verjetno naš. Kratka številka, na primer `017`, se ujema z mnogimi artikli: preverite natančno |
+
+Napis **already covered** v vrstici pomeni, da artikel že ima veljaven dokument
+iste vrste, torej mu nič ne manjka. Kadar so pokriti vsi artikli v vrstici, se
+dokument pogosto nanaša na drugo različico izdelka: pustite ga v stanju On file,
+razen če veste, da gre za isti izdelek.
 
 Prikaže se prvih 12 vrstic, v vrstnem redu oznak zgoraj; **See all N** odpre ostale na
 mestu. Pritisnite **Open**: stran dokumenta navede iste artikle nad **Add items

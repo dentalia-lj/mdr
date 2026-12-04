@@ -175,9 +175,12 @@
       <td>Doc {{ r.doc_id }}{% if r.doc_type != "DoC" %} <span class="hint-inline">{{ r.doc_type | doc_type }}</span>{% endif %}
         {%- if r.undated %} <span class="hint-inline">no issue date</span>{% endif %}</td>
       <td>{{ r.manufacturer }}</td>
-      <td>{{ fm.number(m.printed_head, m.printed_match) }}</td>
+      <td>{{ fm.number(m.printed_head, m.printed_match, m.printed_tail) }}</td>
       <td>{{ fm.bc_item(m) }}
-        {%- if r.more %} <span class="hint-inline">+{{ r.more | num }} more</span>{% endif %}</td>
+        {%- if r.more %} <span class="hint-inline">+{{ r.more | num }} more</span>{% endif %}
+        {%- if r.covered %} <span class="hint-inline">{% if r.more %}· {% endif %}{% if r.matches | length == 1 %}already covered
+          {%- elif r.covered == r.matches | length %}all {{ r.covered | num }} already covered
+          {%- else %}{{ r.covered | num }} of {{ r.matches | length | num }} already covered{% endif %}</span>{% endif %}</td>
       <td class="today-go"><a href="/documents/{{ r.doc_id }}">Open</a></td>
     </tr>
     {% endfor %}
@@ -202,7 +205,8 @@
   </details>
   {% endif %}
   <p class="hint">A document leaves this list once it has an item,
-    or once you reject it. A number that is a word ("S-tip") can match by chance.</p>
+    or once you reject it. A number that is a word ("S-tip") can match by chance.
+    "Already covered" means the item has a current document of the same type.</p>
 </section>
 {% endif %}
 

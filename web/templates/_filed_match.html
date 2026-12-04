@@ -2,10 +2,11 @@
     the pieces Today's card, the document page and the item picker share, so
     a match reads the same on all three. `filed_words` is a Jinja global. -#}
 
-{#- A number with the part that matched in bold: the shared tail of both
-    numbers (`filed_matches.explain`). -#}
-{% macro number(head, matched) -%}
-<span class="match-num">{{ head }}<strong>{{ matched }}</strong></span>
+{#- A number with the part that matched in bold: the shared end of both
+    numbers, or their shared start when a suffix (`tail`) is the difference
+    (`filed_matches.explain`). -#}
+{% macro number(head, matched, tail="") -%}
+<span class="match-num">{{ head }}<strong>{{ matched }}</strong>{{ tail }}</span>
 {%- endmacro %}
 
 {% macro chip(kind, long=false) -%}
@@ -15,9 +16,9 @@
 {#- The Business Central side of one match: the number (bold where it
     matched), the name, and the maker's number when that is what matched. -#}
 {% macro bc_item(m) -%}
-{% if m.via_maker %}{{ number(m.item_ref, "") }}{% else %}{{ number(m.bc_head, m.bc_match) }}{% endif %}
+{% if m.via_maker %}{{ number(m.item_ref, "") }}{% else %}{{ number(m.bc_head, m.bc_match, m.bc_tail) }}{% endif %}
 <span class="match-name">{{ m.item_name or "" }}</span>
-{%- if m.via_maker %} <span class="hint-inline">maker's number {{ number(m.bc_head, m.bc_match) }}</span>{% endif %}
+{%- if m.via_maker %} <span class="hint-inline">maker's number {{ number(m.bc_head, m.bc_match, m.bc_tail) }}</span>{% endif %}
 {%- endmacro %}
 
 {#- What the box and the picker say about a document with no issue date: the
@@ -34,14 +35,17 @@
   <p class="match-box-head"><strong>Close to a Business Central number</strong> {{ chip(row.kind, true) }}</p>
   <p class="hint">This document prints {{ "a number" if row.matches | length == 1 else "numbers" }} that
     {{ row.manufacturer }} items carry in Business Central
-    {%- if row.kind == "exact" %} once spaces, dots and dashes are dropped{% elif row.kind == "prefix" %} with something in front, or the other way round{% else %} with zeros in front, or the other way round{% endif %}.
-    Check the names; if they are the products this document is about, add them.</p>
+    {%- if row.kind == "exact" %} once spaces, dots and dashes are dropped{% elif row.kind == "prefix" %} with something in front, or the other way round{% elif row.kind == "suffix" %} with letters added at the end, or the other way round{% else %} with zeros in front, or the other way round{% endif %}.
+    Check the names; if they are the products this document is about, add them.
+    {%- if row.matches | selectattr("kind", "equalto", "suffix") | list %} A number with letters at
+    the end can be a different product: ask the manufacturer if you are not sure.{% endif %}
+    {%- if row.covered %} "Already covered" means the item has a current document of this type.{% endif %}</p>
   <div class="table-wrap">
   <table class="match-box-table">
     <thead><tr><th>Match</th><th>Printed</th><th>Business Central item</th></tr></thead>
     <tbody>
     {% for m in row.matches %}
-    <tr><td>{{ chip(m.kind) }}</td><td>{{ number(m.printed_head, m.printed_match) }}</td><td>{{ bc_item(m) }}</td></tr>
+    <tr><td>{{ chip(m.kind) }}</td><td>{{ number(m.printed_head, m.printed_match, m.printed_tail) }}</td><td>{{ bc_item(m) }}{% if m.covered %} <span class="hint-inline">already covered</span>{% endif %}</td></tr>
     {% endfor %}
     </tbody>
   </table>
