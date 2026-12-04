@@ -594,11 +594,11 @@ def test_template_json_files_are_engine_agnostic():
         # reaches the extractor at all, and it is plain address text, so it is
         # engine-agnostic by construction.
         "contacts",
-        # skip_backfill (2026-08-19, NEODENT): a client ruling that one
-        # manufacturer's SFTP folder is not to be scanned. Read by BACKFILL,
-        # owned by app/playbooks.py, free text -- same category as companion.
-        # Joined this list when NEODENT gained a parse section (2026-09-11).
-        "skip_backfill",
+        # exclude (2026-12-04, NEODENT): file names in a corpus folder that are
+        # not documents. Read by BACKFILL, owned by app/playbooks.py, regexes
+        # over a file name -- same category as companion. It replaced NEODENT's
+        # skip_backfill, which no playbook carries any more.
+        "exclude",
         # The other S1.7 extraction keys -- cert_number_pattern, ref_pattern,
         # extract_hints -- are deliberately NOT listed yet: no playbook authors
         # one. Add each here when it is first authored, having checked it is

@@ -290,12 +290,10 @@ authoring slip here:
   over-firing rule is visible without re-reading the corpus. A rule that
   excludes the entire corpus fails the scan rather than reporting `scanned: 0`.
 
-**No playbook authors an `exclude` rule today.** Neodent was the case it was
-built for, and the client's answer to the mess was to skip the folder outright
-rather than filter it (see `skip_backfill` below). The key stays because the
-situation will recur and because a filtered scan is the better outcome when a
-dump is *mostly* sound; but it is currently unused, and an unused mechanism is
-worth deleting if the next messy folder also gets skipped rather than filtered.
+**NEODENT is the only author** (2026-12-04). The client first had the whole
+folder skipped (`skip_backfill` below, 2026-08-19); that was lifted once the
+website's copy turned out to hold 5 documents and no sales paperwork. The rule
+keeps the 28 sales files of the old SFTP dump out if anyone scans it again.
 
 ## `skip_backfill` — a dump that is not fit to ingest at all
 
@@ -320,6 +318,8 @@ reappearing in the review queue.
 of an unexplained refusal is a manufacturer that never files anything, with no
 error anyone thinks to look for. Say what happened and when, and say what would
 lift it.
+
+No playbook carries one today.
 
 Distinct from `exclude`, which drops named files from a dump that is otherwise
 sound. This says the whole folder is untrusted, so no file in it is worth

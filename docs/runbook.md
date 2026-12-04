@@ -520,7 +520,7 @@ docker compose run --rm worker python -m app.cli komet-coverage --apply
 
 `backfill.scan`'s payload key is **`drive_folder`**, and the path is the one the *worker container* sees (`/imports/...`, the read-only corpus mount) — not a host path. Scan one brand folder per job rather than the corpus root: cost and failure isolate per brand, and a brand you are not ready for (an unauthored playbook, say) is simply never enqueued. A folder that does not exist, or holds no PDFs, now **fails the job** rather than reporting `scanned: 0` — that number used to be indistinguishable from a corpus already fully ingested, which is exactly how a wrong path stayed invisible. Zero *emitted* is still success: that is the two-cycle property.
 
-**Not every file in a corpus folder is a document, and not every folder is worth scanning.** Two playbook keys cover this. `skip_backfill` refuses the whole dump: `backfill.scan` raises and the job lands in dead-jobs, checked before the folder is even required to exist, so a disowned dump is refused on identity rather than on anything found inside it. **NEODENT carries one** (client ruling 2026-08-19: the folder is a mess, skip it) and is the only manufacturer that does. `exclude` is the narrower tool for a dump that is otherwise sound: it drops the files its patterns name before hashing, archiving or ledgering them, and reports per-pattern hit counts as `excluded_by` on the job result. Check that number after a scan, since a pattern firing more often than the folder holds invoices is eating declarations too; a rule that excludes every PDF fails the job, for the same reason an empty folder does. No playbook authors an `exclude` rule today. Every corpus other than NEODENT (GC, IVOCLAR, KOMET, DENTSPLY, VOCO, STRAUMANN) holds compliance documents only and is scanned unfiltered.
+**Not every file in a corpus folder is a document, and not every folder is worth scanning.** Two playbook keys cover this. `skip_backfill` refuses the whole dump: `backfill.scan` raises and the job lands in dead-jobs, checked before the folder is even required to exist, so a disowned dump is refused on identity rather than on anything found inside it. No playbook carries one today: NEODENT did from 2026-08-19 until 2026-12-04. `exclude` is the narrower tool for a dump that is otherwise sound: it drops the files its patterns name before hashing, archiving or ledgering them, and reports per-pattern hit counts as `excluded_by` on the job result. Check that number after a scan, since a pattern firing more often than the folder holds invoices is eating declarations too; a rule that excludes every PDF fails the job, for the same reason an empty folder does. NEODENT carries the only one: it drops the 28 invoices, delivery notes and quotations of the 2026-08-19 SFTP dump, which hold customer names, and keeps the rest. Every corpus other than NEODENT (GC, IVOCLAR, KOMET, DENTSPLY, VOCO, STRAUMANN) holds compliance documents only and is scanned unfiltered.
 
 The archive buckets under **the scanned folder's own name**, so `/imports/dentalia-sftp/GC` files to `/archive/GC/...`. This follows the one-brand-per-job rule above and is why that rule is not optional: the bucket used to be the first path component *below* the scan root, which turned a per-brand scan into `/archive/DOC/...` and `/archive/MSDS/...` (GC's internal subfolders) with the manufacturer nowhere in the path. Pointing a scan at the corpus root instead buckets everything under that root's name.
 
@@ -564,12 +564,12 @@ one directory per manufacturer.
 - The run ends by printing the `backfill.scan` command for every brand it
   touched, with the path the **worker** sees, derived from `IMPORTS_HOST`.
 
-Two things the mirror cannot fix. `backfill.scan` walks `*.pdf`, so the 50
+One thing the mirror cannot fix: `backfill.scan` walks `*.pdf`, so the 50
 non-PDF files (docx, xlsx, zip, and three 3M declarations whose extension is
 literally `.pdf_`) are mirrored but never imported; the script lists them.
-And `skip_backfill` is keyed on the folder name, so **NEODENT is refused from
-this source too** — the 2026-08-19 ruling stands until someone rules on the
-site's copy, which holds 5 files where SFTP held 34.
+Rename a `.pdf_` file to `.pdf` and upload it. Of the three, only Filtek One
+(`632544_3`) and Imprint II Garant (`686189_4`) are new; the Quick Step file is
+a second copy of document 1967 (compared 2026-12-04).
 
 ### A printed name needs an alias (`revalidate --name`)
 

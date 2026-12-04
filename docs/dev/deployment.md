@@ -596,8 +596,8 @@ playbook bodies in the database are what `backfill.scan` reads for
 `skip_backfill`, `companion`, `exclude` and `coverage_map`, and what T0 reads for
 its parse templates (`app/extract/t0_layout.py`, `app/playbooks.py::load_raw`,
 both through the database once a source is set). None of those raise when
-absent; they degrade to "no rule". Scan a corpus before step 4 and NEODENT is not
-refused, Komet's coverage map is not read, and T0 falls back to generic
+absent; they degrade to "no rule". Scan a corpus before step 4 and NEODENT's
+invoices are not left out, Komet's coverage map is not read, and T0 falls back to generic
 extraction -- silently, and at full LLM price.
 
 **A playbook added later for a manufacturer the vendor master already
@@ -774,8 +774,8 @@ Rules that are not optional, each of which has cost someone a day:
 - A folder that does not exist, or holds no PDFs, **fails the job** rather than
   reporting `scanned: 0`.
 - A playbook may carry `skip_backfill`, which refuses the folder outright and
-  dead-letters on purpose. NEODENT carries one (client ruling 2026-08-19) and is
-  the only one that does.
+  dead-letters on purpose. None does today; NEODENT did until 2026-12-04 and now
+  carries an `exclude` rule, which leaves named files out of the scan.
 - Re-scanning is nearly free: a `content_hash` already in `fetch_log` is never
   re-emitted. The corollary is in § 10.
 
