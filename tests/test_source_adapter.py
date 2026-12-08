@@ -257,7 +257,8 @@ def _odata_rec(no, desc, vendor, mfr_code, mdclass, udi=None):
     dropped the key rather than manufacture the evidence.
     """
     return {"no": no, "description": desc, "vendorItemNo": vendor,
-            "manufacturerCode": mfr_code, "pteMedicalDeviceClass": mdclass}
+            "manufacturerCode": mfr_code, "pteMedicalDeviceClass": mdclass,
+            "pteWarehouseURL": ""}
 
 
 def test_bc_adapter_normalizes_odata_records():

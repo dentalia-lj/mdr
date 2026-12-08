@@ -96,7 +96,7 @@
      it cannot make would be a lie for as long as that setting stays off. #}
   <form method="post" action="/items/{{ item.item_ref }}/bc-push"
         hx-boost="true"
-        hx-confirm="Queue a Business Central update for {{ item.name }} ({{ item.item_ref }}) now?">
+        hx-confirm="{% if bc_no_links %}We hold no documents for {{ item.name }} ({{ item.item_ref }}). Queue a Business Central update that writes its own link, and DoC and CE as &quot;no&quot;?{% else %}Queue a Business Central update for {{ item.name }} ({{ item.item_ref }}) now?{% endif %}">
     <button type="submit">Update Business Central</button>
   </form>
 </div>

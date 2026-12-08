@@ -42,6 +42,7 @@ LIVE_RECORD = {
     "manufacturerCode": "011",
     "pteManufCodePrimary": "077-A",
     "gtin": "00000000000000",
+    "pteWarehouseURL": "",
 }
 
 
@@ -181,3 +182,19 @@ def test_an_empty_page_is_not_silently_an_empty_catalogue(cfg):
 def test_without_records_or_a_client_it_still_refuses(cfg):
     with pytest.raises(NotImplementedError):
         list(BcApiAdapter("x", "LJ", cfg).read())
+
+
+def test_the_profile_reads_the_link_we_write(cfg):
+    """`pteWarehouseURL` is on `allitems` (read 2026-12-08), so the sync can see
+    a link that is not the item's own: a card copied from another item."""
+    record = dict(LIVE_RECORD, pteWarehouseURL="https://api.cw.dentalia.si/item/X?k=k")
+    rows = list(BcApiAdapter("x", "LJ", cfg, records=[record]).read())
+    assert rows[0].bc_warehouse_url == "https://api.cw.dentalia.si/item/X?k=k"
+
+
+def test_a_payload_without_the_link_is_refused(cfg):
+    """Required like the identity fields: a renamed property must not read as
+    "no item carries a foreign link"."""
+    record = {k: v for k, v in LIVE_RECORD.items() if k != "pteWarehouseURL"}
+    with pytest.raises(UnknownOdataProperty):
+        list(BcApiAdapter("x", "LJ", cfg, records=[record]).read())

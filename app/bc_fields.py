@@ -24,6 +24,7 @@ __all__ = [
     "LEGAL_EXPIRY_BASES",
     "URL_MAX_LEN",
     "fields_for",
+    "is_foreign_url",
     "valid_ce",
     "valid_doc",
     "warehouse_url",
@@ -107,6 +108,25 @@ def warehouse_url(item_ref: str, *, base_url: str, link_key: str) -> str:
     `web/access.py`'s `bc` caller class.
     """
     return f"{base_url}/item/{quote(item_ref, safe='')}?k={quote(link_key, safe='')}"
+
+
+def is_foreign_url(bc_url: str | None, item_ref: str, *, base_url: str,
+                   link_key: str) -> bool:
+    """Does BC hold a link on this item that is not the item's own?
+
+    The case is a copied item card (Natasa, 2026-12-07): Dentalia creates an
+    item by copying a similar one, BC's copy dialog does not offer our three
+    fields, and the copy keeps the original's link and flags. Measured
+    2026-12-08: `000 BCR1 000` carried `000 BCS1 000`'s link and DoC=true.
+
+    Compared with the exact link we would write, so a pasted or stale link
+    counts too; the field is ours. With either setting empty nothing is
+    foreign: our own link would then be `/item/X?k=`, and every real link in
+    BC would read as foreign.
+    """
+    if not bc_url or not base_url or not link_key:
+        return False
+    return bc_url != warehouse_url(item_ref, base_url=base_url, link_key=link_key)
 
 
 def fields_for(

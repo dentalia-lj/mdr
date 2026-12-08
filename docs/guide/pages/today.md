@@ -94,6 +94,27 @@ It cannot see a document from the right brand but the wrong maker, such as a
 contract maker's certificate counted for the brand's whole range. That needs
 Business Central's maker field, which the system does not read yet.
 
+### Business Central fields
+
+Shown only when there is something on it. Staff sometimes create a new item
+in Business Central by copying the card of a similar one. The copy keeps the
+original item's link to its documents and its DoC and CE ticks, so Business
+Central says the new item is covered by documents it may not have. The weekly
+sync from Business Central reads every item's link; an item whose link
+points at another item is listed here, and the system writes its own link
+back, with DoC and CE as "no" while it holds no documents for it.
+
+| Column | What it means |
+|---|---|
+| **Link in Business Central points at** | The item the link was copied from |
+| **BC shows** | The DoC and CE ticks Business Central held at the sync |
+| **Our values** | What the system writes: the item's own link, and DoC and CE from the documents it holds |
+| **Status** | **Queued for the next push**, **Sent**, which waits for the next sync to confirm, **Refused by BC** with the code, or **Not sent** |
+
+**Send now** sends the correction at once. A row leaves the card when the next
+sync reads the item's own link back from Business Central. For a wrong value
+the sync did not catch, use **Update Business Central** on the item's page.
+
 ### Filed, but maybe ours
 
 A document is **On file** when none of the article numbers it prints is a

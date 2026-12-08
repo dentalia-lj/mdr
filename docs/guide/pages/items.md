@@ -20,7 +20,10 @@ Mostly no.
 - **Re-open** puts a document you rejected back in front of you for another look.
   Nothing is lost either way.
 - **Update Business Central** sends this one product's three compliance fields
-  back to Business Central, if they differ from what it already holds. The
+  back to Business Central, if they differ from what it already holds. For a
+  product with no documents it writes the product's own link, and DoC and CE as
+  "no", and the confirmation says so: that corrects a card copied from another
+  product (see [Today](today.md)). The
   browser asks you to confirm before it queues anything. It never changes
   anything here. Sending to Business Central has been switched on since
   2026-10-06; where it is switched off, the button works out what would be

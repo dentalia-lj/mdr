@@ -86,9 +86,9 @@ def seed_item(conn):
     return _seed
 
 
-def _job(item_refs, run_id="r1"):
+def _job(item_refs, run_id="r1", **extra):
     return {"id": 1, "type": "bc.push",
-            "payload": {"run_id": run_id, "item_refs": list(item_refs)}}
+            "payload": {"run_id": run_id, "item_refs": list(item_refs), **extra}}
 
 
 def test_a_first_push_sends_all_three_fields(conn, seed_item):
@@ -145,6 +145,50 @@ def test_an_unprocessed_item_is_skipped_and_counted(conn, seed_item):
 
     assert bc.calls == []
     assert result["counts"]["unprocessed"] == 1
+
+
+def test_a_reset_writes_own_link_and_no_for_an_item_with_no_documents(conn, seed_item):
+    """A copied card (2026-12-08): BC holds the original item's link and flags.
+    The sync queues a reset; with no documents the item gets its own link and
+    DoC and CE as false, which is also what BC shows for an untouched item."""
+    item_ref = seed_item(with_doc=False)
+    bc = FakeBc()
+
+    result = handle_bc_push(conn, _job([item_ref], reset=True), client=bc)
+
+    assert bc.calls == [(item_ref, {
+        "pteValidDeclarationOfConformity": False,
+        "pteValidCECertificate": False,
+        "pteWarehouseURL": bc.calls[0][1]["pteWarehouseURL"],
+    })]
+    assert bc.calls[0][1]["pteWarehouseURL"].split("?")[0].endswith(f"/item/{item_ref}")
+    assert result["counts"]["sent"] == 1
+    assert result["counts"]["reset"] == 1
+
+
+def test_a_reset_sends_all_three_even_if_the_ledger_says_they_were_sent(conn, seed_item):
+    """The ledger records what BC accepted, not what BC holds now. A reset is
+    queued because BC was seen holding something else."""
+    item_ref = seed_item()
+    bc = FakeBc()
+    handle_bc_push(conn, _job([item_ref]), client=bc)
+    _a_day_later(conn, item_ref)
+
+    handle_bc_push(conn, _job([item_ref], run_id="r2", reset=True), client=bc)
+
+    assert len(bc.calls) == 2
+    assert bc.calls[1][1] == bc.calls[0][1]
+
+
+def test_a_reset_keeps_the_once_a_day_rule(conn, seed_item):
+    item_ref = seed_item(with_doc=False)
+    bc = FakeBc()
+    handle_bc_push(conn, _job([item_ref], reset=True), client=bc)
+
+    result = handle_bc_push(conn, _job([item_ref], run_id="r2", reset=True), client=bc)
+
+    assert len(bc.calls) == 1
+    assert result["counts"]["too_soon"] == 1
 
 
 def test_the_ledger_records_what_was_sent(conn, seed_item):

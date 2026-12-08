@@ -18,7 +18,14 @@ from datetime import date
 
 import pytest
 
-from app.bc_fields import URL_MAX_LEN, fields_for, valid_ce, valid_doc, warehouse_url
+from app.bc_fields import (
+    URL_MAX_LEN,
+    fields_for,
+    is_foreign_url,
+    valid_ce,
+    valid_doc,
+    warehouse_url,
+)
 
 TODAY = date(2026, 9, 7)
 
@@ -226,3 +233,29 @@ def test_a_processed_item_holding_nothing_still_gets_its_url():
     assert got["pteValidDeclarationOfConformity"] is False
     assert got["pteValidCECertificate"] is False
     assert got["pteWarehouseURL"].endswith("/item/X1?k=k")
+
+
+# --------------------------------------------------------------------------- #
+# a copied item card (2026-12-08)
+# --------------------------------------------------------------------------- #
+@pytest.mark.parametrize("bc_url,foreign", [
+    # Live case: 000 BCR1 000 was copied from 000 BCS1 000 and kept its link.
+    ("https://api.cw.dentalia.si/item/000%20BCS1%20000?k=k", True),
+    ("https://api.cw.dentalia.si/item/000%20BCR1%20000?k=k", False),
+    (None, False),
+    ("", False),
+    # Not ours at all: still not this item's link, and the field is ours.
+    ("https://example.com/whatever", True),
+    # Our item, a stale key: the ledger diff already resends those.
+    ("https://api.cw.dentalia.si/item/000%20BCR1%20000?k=old", True),
+])
+def test_a_url_that_is_not_the_item_s_own_is_foreign(bc_url, foreign):
+    assert is_foreign_url(bc_url, "000 BCR1 000", base_url=BASE, link_key="k") is foreign
+
+
+@pytest.mark.parametrize("base_url,link_key", [("", "k"), (BASE, "")])
+def test_nothing_is_foreign_without_our_own_link_settings(base_url, link_key):
+    """With either setting empty every real link would read as foreign, and the
+    sync would queue a reset for every item we have ever pushed."""
+    url = "https://api.cw.dentalia.si/item/000%20BCS1%20000?k=k"
+    assert is_foreign_url(url, "000 BCR1 000", base_url=base_url, link_key=link_key) is False

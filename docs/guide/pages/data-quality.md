@@ -129,6 +129,7 @@ label standing in for it.
 | `no_text_layer` | A document is an image with no text the system can pull out | Ask the supplier for a proper file if this keeps happening for them | A developer's, unless it is one supplier repeatedly |
 | `basic_udi_check_failed` | A device-identifier code on a document failed its own internal check | A developer's | A developer's |
 | `t0_ref_template_miss` | The system's reading rules for one supplier's paperwork stopped working, because the supplier changed how their page looks | A developer's — nothing for you to fix here | A developer's |
+| `bc_url_foreign` | The link to this product's documents in Business Central points at another product, usually because its card was copied from a similar one | Nothing: the system writes the right link back to Business Central by itself | Informational |
 
 ### Board 3 — what each verdict means
 

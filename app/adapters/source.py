@@ -63,6 +63,10 @@ class NormalizedRow:
     udi: str | None
     catalogue: str
     raw: dict
+    #: The link BC holds in `pteWarehouseURL`. Only the BC API carries it; the
+    #: file routes leave it None. Read to catch a copied item card
+    #: (`bc_fields.is_foreign_url`), never mirrored and never part of the diff.
+    bc_warehouse_url: str | None = None
 
 
 # BC device-class vocabulary (same backend whether read as CSV or OData).
@@ -131,6 +135,7 @@ def normalize_record(raw: dict, catalogue: str, cfg: Ingest) -> NormalizedRow:
         udi=_clean(raw.get("udi")),
         catalogue=catalogue,
         raw=raw,
+        bc_warehouse_url=_clean(raw.get("bc_warehouse_url")),
     )
 
 
@@ -178,6 +183,14 @@ LJ_ODATA_PROFILE = {
     "manufacturer_raw": "manufacturerCode",
     "mfr_ref": "vendorItemNo",
     "md_class": "pteMedicalDeviceClass",
+    # Our own field, read back (2026-12-08): a copied card keeps the original
+    # item's link. Required like the rest, so a rename cannot read as "no item
+    # carries a foreign link".
+    "bc_warehouse_url": "pteWarehouseURL",
+    # Shown beside a copied card on Today, never used for anything else, so
+    # optional: their absence costs a display column, not a decision.
+    "bc_valid_doc": "pteValidDeclarationOfConformity",
+    "bc_valid_ce": "pteValidCECertificate",
 }
 
 
@@ -190,7 +203,8 @@ class UnknownOdataProperty(KeyError):
     import that reports success and mirrors nothing.
     """
 
-_LOGICAL_FIELDS = ("item_ref", "name", "manufacturer_raw", "mfr_ref", "md_class", "udi")
+_LOGICAL_FIELDS = ("item_ref", "name", "manufacturer_raw", "mfr_ref", "md_class", "udi",
+                   "bc_warehouse_url", "bc_valid_doc", "bc_valid_ce")
 
 
 #: Profile keys whose absence from a payload is a fact, not a typo.
@@ -198,7 +212,7 @@ _LOGICAL_FIELDS = ("item_ref", "name", "manufacturer_raw", "mfr_ref", "md_class"
 #: has nothing to fall back to, which is how the CSV route has always behaved.
 #: Everything else is an identity or matching field: if it is not there under
 #: the name we asked for, we are reading the wrong property.
-_OPTIONAL_PROFILE_KEYS = ("name_fallback",)
+_OPTIONAL_PROFILE_KEYS = ("name_fallback", "bc_valid_doc", "bc_valid_ce")
 
 
 def _assert_profile_matches(record: dict, profile: dict) -> None:

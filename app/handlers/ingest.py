@@ -57,6 +57,7 @@ import logging
 from app import import_spool
 from app import queue
 from app.adapters import source as src
+from app.bc_fields import is_foreign_url
 from app.config import Config, load_config
 from app.handlers import register
 from app.results import Result
@@ -152,8 +153,13 @@ def handle_ingest_run(conn, job: dict, cfg: Config | None = None,
     # Pre-seed every counter this report has always carried, so the shape is
     # stable even when a run never hits a given branch (e.g. no skips).
     for key in ("seen", "changed", "unchanged", "non_md", "reclassified_non_md",
-                "md_unknown", "missing_mfr_ref", "mfr_ref_prose", "skipped"):
+                "md_unknown", "missing_mfr_ref", "mfr_ref_prose", "skipped",
+                "foreign_url"):
         r.count(key, 0)
+    # Items whose BC link is not their own: a copied card (2026-12-08). Read on
+    # every row the BC API returns, whatever its device class; the file routes
+    # carry no link and so find none.
+    foreign: list[str] = []
 
     def _skip(reason: str, raw: dict) -> None:
         r.count("skipped")
@@ -172,6 +178,16 @@ def handle_ingest_run(conn, job: dict, cfg: Config | None = None,
         if not row.item_ref:
             _skip("missing item_ref", row.raw)
             continue
+        if is_foreign_url(row.bc_warehouse_url, row.item_ref,
+                          base_url=cfg.web.public_base_url,
+                          link_key=cfg.web.bc_link_key):
+            r.count("foreign_url")
+            r.anomaly("bc_url_foreign", subject=row.item_ref, catalogue=row.catalogue,
+                      detail={"url": row.bc_warehouse_url,
+                              # What BC shows beside the link, for the Today card.
+                              "doc": row.raw.get("bc_valid_doc"),
+                              "ce": row.raw.get("bc_valid_ce")})
+            foreign.append(row.item_ref)
         if not row.name:
             _skip("missing name", row.raw)
             continue
@@ -257,6 +273,17 @@ def handle_ingest_run(conn, job: dict, cfg: Config | None = None,
                 priority=priority,
             )
         r.count("changed")
+
+    # One reset push for every copied card this run found. `bc.push` writes
+    # each item's own link, and DoC and CE as false while we hold no documents
+    # for it (Denis, 2026-12-08). Not a dry run's business: it writes nothing.
+    if foreign and not dry_run:
+        queue.enqueue(
+            conn, "bc.push",
+            {"run_id": f"reset:{job.get('id')}", "item_refs": foreign, "reset": True},
+            dedupe_key=f"bc.push:reset:{job.get('id')}",
+            priority=priority,
+        )
 
     if spool is not None and not dry_run:
         import_spool.consume(conn, payload["ref"]["upload_id"])

@@ -142,7 +142,7 @@ log = logging.getLogger("dentalia.web")
 from web import access, bc_push_view, catalogue, download_links, limits, failures, item_link, item_picker, missing, onboarding, registry, scheduler_view, words
 # Aliased: `create_app` has a local `search` (a filter value) that would shadow it.
 from web import search as search_api
-from web import filed_matches, link_checks, uploads
+from web import bc_url_card, filed_matches, link_checks, uploads
 from web.item_docs import item_documents
 # Re-exported: the Today page and the menu counts read the Missing documents
 # list through this name (office UI redesign spec § 4 and § 7).
@@ -3582,6 +3582,11 @@ def create_app(web_cfg: Web | None = None) -> FastAPI:
             # Who actually makes it, when a listed subcontractor printed one of
             # its published documents (2026-11-16): BC records only the brand.
             made_by = subcontractors.made_by(conn, item_ref, item["manufacturer_name"])
+            # No link at all, retracted included, is what `bc.push` calls
+            # unprocessed: the button then sends the reset (2026-12-08).
+            bc_no_links = conn.execute(
+                "SELECT NOT EXISTS (SELECT 1 FROM item_document WHERE item_ref=%s) AS n",
+                (item_ref,)).fetchone()["n"]
         return templates.TemplateResponse(
             request, "item_detail.html",
             {"item": item, "docs": docs, "rediscover": rediscover, "made_by": made_by,
@@ -3590,6 +3595,7 @@ def create_app(web_cfg: Web | None = None) -> FastAPI:
              # the two BC receipts can never disagree about whether sending is
              # on. The flash promised a send while writes were off until now.
              "bc_write_enabled": load_config().bc.write_enabled,
+             "bc_no_links": bc_no_links,
              "completeness": completeness, "discovery": discovery},
         )
 
@@ -4824,6 +4830,7 @@ def create_app(web_cfg: Web | None = None) -> FastAPI:
                 "coverage": coverage_headline(conn),
                 "links": link_checks.check(conn),
                 "filed": filed_matches.find(conn),
+                "bcfields": bc_url_card.find(conn),
                 "weeks": _recent_weeks(),
             }
         return templates.TemplateResponse(request, "today.html", ctx)

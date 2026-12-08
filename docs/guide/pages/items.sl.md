@@ -21,7 +21,10 @@ Večinoma ne.
 - **Re-open** znova postavi dokument, ki ste ga zavrnili, pred vas za ponovni
   pregled. V nobenem primeru se nič ne izgubi.
 - **Update Business Central** pošlje tri skladnostna polja tega izdelka nazaj v
-  Business Central, če se razlikujejo od tega, kar ta že ima. Brskalnik pred
+  Business Central, če se razlikujejo od tega, kar ta že ima. Za izdelek brez
+  dokumentov zapiše njegovo lastno povezavo, DoC in CE pa kot "ne", in potrditev
+  to pove: tako se popravi kartica, kopirana z drugega izdelka (glejte
+  [Today](today.sl.md)). Brskalnik pred
   tem prosi za potrditev. Tu ne spremeni ničesar. Pošiljanje v Business
   Central je vklopljeno od 6. 10. 2026; kjer je izklopljeno, gumb izračuna,
   kaj bi poslal, in ne pošlje ničesar.

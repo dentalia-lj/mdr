@@ -54,6 +54,10 @@ ANOMALY_KINDS = frozenset({
     # Subject is the playbook slug, so repeat observations count the damage per
     # TEMPLATE -- that is the thing to go and fix.
     "t0_ref_template_miss",
+    # BC holds a link on this item that is not the item's own: a card copied
+    # from another item (2026-12-08). Subject is the item number, detail the
+    # link BC holds. The sync also queues a `bc.push` reset for it.
+    "bc_url_foreign",
 })
 
 

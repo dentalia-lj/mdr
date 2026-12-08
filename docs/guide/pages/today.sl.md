@@ -93,6 +93,29 @@ Ne vidi dokumenta prave blagovne znamke, a napačnega izdelovalca, na primer
 certifikata podizvajalca, ki šteje za celoten program blagovne znamke. Za to je
 potrebno polje izdelovalca v Business Centralu, ki ga sistem še ne bere.
 
+### Business Central fields
+
+Prikazano le, ko je na njej kaj. Sodelavci nov artikel v Business Centralu
+včasih ustvarijo tako, da kopirajo kartico podobnega. Kopija obdrži povezavo
+izvirnega artikla do njegovih dokumentov in njegovi kljukici DoC in CE, zato
+Business Central trdi, da nov artikel pokrivajo dokumenti, ki jih morda nima.
+Tedenska sinhronizacija iz Business Centrala prebere povezavo vsakega artikla;
+artikel, katerega povezava kaže na drug artikel, je naveden tukaj, sistem pa
+zapiše nazaj njegovo lastno povezavo, DoC in CE pa kot "ne", dokler zanj nima
+dokumentov.
+
+| Stolpec | Kaj pomeni |
+|---|---|
+| **Link in Business Central points at** | Artikel, s katerega je bila povezava kopirana |
+| **BC shows** | Kljukici DoC in CE, ki ju je imel Business Central ob sinhronizaciji |
+| **Our values** | Kaj sistem zapiše: lastno povezavo artikla ter DoC in CE glede na dokumente, ki jih ima |
+| **Status** | **Queued for the next push** (v vrsti), **Sent** (poslano, čaka, da naslednja sinhronizacija potrdi), **Refused by BC** s kodo (zavrnjeno) ali **Not sent** (ni poslano) |
+
+**Send now** popravek pošlje takoj. Vrstica izgine s kartice, ko naslednja
+sinhronizacija iz Business Centrala prebere lastno povezavo artikla. Za napačno
+vrednost, ki je sinhronizacija ni ujela, uporabite **Update Business Central**
+na strani artikla.
+
 ### Filed, but maybe ours
 
 Dokument dobi stanje **On file**, kadar nobena od kataloških številk, ki jih

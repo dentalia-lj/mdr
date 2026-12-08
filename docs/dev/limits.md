@@ -142,7 +142,7 @@ client asks. All logged in `tasks/followups.md`.
 ## Business Central — the manufacturer read has no route or schedule (2026-10-05)
 
 Writes to BC are live since 2026-10-06 (`BC_WRITE_ENABLED=true`, first write on
-605275); the daily drift re-push stays off by choice. What is still missing:
+605275); the daily drift re-push is on since 2026-12-08. What is still missing:
 
 | What is missing | Where |
 |---|---|

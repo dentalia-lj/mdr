@@ -998,7 +998,7 @@ Know that before you hand the screen to anyone.
 | `eudamed.certregister` | 6h | **No** — gated by `SCHEDULER_EUDAMED_CERTREGISTER_ENABLED` (off). The tick runs and emits nothing |
 | `eudamed.sweep-due` | 1h | Yes. It only marks manufacturers due (`due_at`); it emits no sweep |
 | `health-watch` | 5m | Yes |
-| `bc.push-drift` | 1h poll, **fires once a day** | Off until BOTH `BC_WRITE_ENABLED=true` and `SCHEDULER_BC_PUSH_DRIFT_ENABLED=true`. `BC_WRITE_ENABLED=true` set by Denis 2026-10-06 after the first write (605275) succeeded; run and check one bulk apply at `/bc-push` before the drift switch. The day is recorded in `scheduler_run` since 2026-10-06: before that, the per-day dedupe key held only while the day's jobs were active, so the hourly poll re-queued the run once they finished |
+| `bc.push-drift` | 1h poll, **fires once a day** | **Yes, since 2026-12-08** (Denis): needs BOTH `BC_WRITE_ENABLED=true` (since 2026-10-06) and `SCHEDULER_BC_PUSH_DRIFT_ENABLED=true` (since 2026-12-08, after the bulk applies of 12-01 and 12-04; 1 item differed that day). Turn off: set the flag false, `docker compose up -d worker web`, and cancel any pending `bc.push` job whose dedupe key starts `bc.push:drift:`. The day is recorded in `scheduler_run` since 2026-10-06: before that, the per-day dedupe key held only while the day's jobs were active, so the hourly poll re-queued the run once they finished |
 
 Turning a gated cron on is a spend decision, not a config tidy-up: `coverage-scan` fetches and extracts, `eudamed.certregister` reaches a public register, and `email.poll` reads a mailbox. Turn them on one at a time, with someone watching `/scheduler` and the KPI board's spend tile.
 
@@ -1125,8 +1125,8 @@ end.
   `WEB_TRUSTED_USER_HEADER`. See `WEB_REQUIRE_AUTHENTICATED_USER`.
 - **BC drift re-push.** Writes are live since 2026-10-06
   (`BC_WRITE_ENABLED=true`; first write on 605275, a six-item push on
-  2026-10-07). The daily drift cron (`SCHEDULER_BC_PUSH_DRIFT_ENABLED`) stays off
-  until a bulk apply at `/bc-push` has been checked. [limits.md](limits.md)
+  2026-10-07). The daily drift cron (`SCHEDULER_BC_PUSH_DRIFT_ENABLED`) is on
+  since 2026-12-08, after the bulk applies of 12-01 and 12-04. [limits.md](limits.md)
   carries the detail.
 - **A second Business Central.** There is one BC, one article numbering, one
   pipeline. Do not reintroduce a catalogue choice.

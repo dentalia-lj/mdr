@@ -826,6 +826,11 @@ docker compose exec -T worker sh -c '
 ' "$KEY"
 ```
 
+`foreign_url` counts items whose Business Central link is not their own, a
+card copied from another item (2026-12-08). The apply queues one `bc.push`
+reset for them; it writes each one's own link, and DoC and CE `false` while we
+hold no documents. Check that job's result next to the ingest's.
+
 The apply queues one `resolve.group` per changed item. With `DISCOVER_HOLD=true`
 those items are grouped and nobody searches for their documents yet. Judge the
 run by Today's failed and dead counts, not by an empty queue. A sync never
@@ -846,8 +851,8 @@ repeat. Read on 2026-10-05, before the write:
 
 1. Tell Dentalia when it happens. It is their live BC.
 2. In `.env` set `BC_WRITE_ENABLED=true`, then `docker compose up -d worker web`.
-   The daily drift cron stays off: it needs `SCHEDULER_BC_PUSH_DRIFT_ENABLED`
-   too, which is `false`. While writes are on, any staff login can press
+   The daily drift cron needs `SCHEDULER_BC_PUSH_DRIFT_ENABLED` too; it was
+   `false` for this first write and is on since 2026-12-08. While writes are on, any staff login can press
    **Update Business Central** on an item, so keep the window short.
 3. Press **Update Business Central** on `/items/605275`. The job should report
    `sent: 1`, and `bc_push_log` should hold three rows with a 2xx status.

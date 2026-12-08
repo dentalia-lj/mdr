@@ -217,9 +217,17 @@ def _push(conn, job: dict, cfg, client) -> dict:
     today = date.today()
     r = Result()
     for key in ("seen", "sent", "unchanged", "unprocessed", "failed",
-                "absent", "withheld", "would_send", "too_soon"):
+                "absent", "withheld", "would_send", "too_soon", "reset"):
         r.count(key, 0)
     once_a_day = not job["payload"].get("manual", False)
+    # A reset is queued because BC was seen holding a link that is not the
+    # item's own, a copied card (Denis, 2026-12-08). Two departures from the
+    # ordinary rule, both only for such a job: an item with no documents is
+    # written as "processed and holding nothing" (own link, DoC and CE false,
+    # also what BC shows for an untouched item), and all three fields are sent
+    # whatever the ledger says, because the ledger records what BC accepted and
+    # BC has since been seen holding something else.
+    reset = bool(job["payload"].get("reset", False))
 
     for item_ref in job["payload"]["item_refs"]:
         r.count("seen")
@@ -232,12 +240,21 @@ def _push(conn, job: dict, cfg, client) -> dict:
             base_url=cfg.web.public_base_url,
             link_key=cfg.web.bc_link_key,
         )
+        if fields is None and reset:
+            fields = bc_fields.fields_for(
+                item_ref, [], processed=True, today=today,
+                base_url=cfg.web.public_base_url, link_key=cfg.web.bc_link_key,
+            )
         if fields is None:
             r.count("unprocessed")
             continue
 
         last = _last_sent(conn, item_ref)
-        changed = {k: v for k, v in fields.items() if last.get(k) != _wire(v)}
+        if reset:
+            r.count("reset")
+            changed = dict(fields)
+        else:
+            changed = {k: v for k, v in fields.items() if last.get(k) != _wire(v)}
         if not changed:
             r.count("unchanged")
             continue

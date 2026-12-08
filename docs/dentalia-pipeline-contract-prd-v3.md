@@ -81,6 +81,7 @@ ingest.run → resolve.group → discover.group → fetch.url → extract.doc �
 | bc.push | web UI (item button) | `bc.push:item:{item_ref}:{date}` *(added 2026-09-07 — the `discover:refetch` shape for an admin re-run: one push per item per day, and a terminal job never blocks the next)* |
 | bc.push | web UI (bulk apply) | `bc.push:bulk:{run_id}:{batch_no}` |
 | bc.push | SCHEDULER (drift cron) | `bc.push:drift:{period_key}:{batch_no}` |
+| bc.push | INGEST (copied-card reset) | `bc.push:reset:{ingest_job_id}` *(added 2026-12-08 — one job per sync that found any)* |
 | scheduler.tick | itself (migration 055 seeds it; the worker re-arms it on start) | `scheduler.tick:{cron}` *(added 2026-08-31. One perpetual, self-deferring job per cron — it never completes, so it holds its key for its whole life and cannot be duplicated. `run_after` is a POLL interval, not a fire time: `scheduler_run` stays the sole authority on whether a period has fired, which is what lets this coexist with the `app/scheduler.py` loop during the changeover — whichever asks first fires, the other is a no-op)* |
 | upload.ingest | web UI (upload form) | `upload:{upload_id}` *(added web-document-upload slice — `upload_id` is the `upload_inbox` row id; the row is deleted on success, so a retry after a committed delete is a no-op rather than a duplicate)* |
 | ingest.run | web UI (import upload, preview) | `ingest.run:upload:{upload_id}:preview` |
@@ -110,7 +111,7 @@ ingest.run → resolve.group → discover.group → fetch.url → extract.doc �
 | **Produced by** | SCHEDULER (monthly delta), operator (manual run, sweep) |
 | **Adapter** | `CsvExportAdapter` (v1, path) / `UploadExportAdapter` (v1, spooled bytes) / `BcApiAdapter` (v2, OData). Config-switched; identical output contract — the path and bytes readers share one `_read_frame`, so they cannot drift. |
 | **Logic** | Parse → normalize `{item_ref, name, manufacturer_raw, mfr_ref, md_flag, product_class, udi}` → diff against `item_mirror` → upsert. |
-| **Emits** | `resolve.group` per **new or changed** item only, and never for an explicitly non-MD item (`NI MP`, `md_flag=FALSE`). dedupe_key: `resolve:{item_ref}:{mirror_rev}` *(Amended 2026-11-06, client: the registry also holds documents for items that are not medical devices. A non-MD item is now **mirrored** with `md_flag=FALSE`, where it used to be dropped, so the item picker can link its documents; it is still never grouped, so nothing searches for them. Every MD-only reader filters `md_flag IS TRUE`, and a whole-range binding still links MD items only.)* |
+| **Emits** | `resolve.group` per **new or changed** item only, and never for an explicitly non-MD item (`NI MP`, `md_flag=FALSE`). dedupe_key: `resolve:{item_ref}:{mirror_rev}` *(Amended 2026-11-06, client: the registry also holds documents for items that are not medical devices. A non-MD item is now **mirrored** with `md_flag=FALSE`, where it used to be dropped, so the item picker can link its documents; it is still never grouped, so nothing searches for them. Every MD-only reader filters `md_flag IS TRUE`, and a whole-range binding still links MD items only.)* | **Also `bc.push` with `reset: true`** *(added 2026-12-08)*: one job per applied `bc_odata` run listing every item whose BC link (`pteWarehouseURL`) is not its own, a card copied from another item. Counted `foreign_url`, recorded as the `bc_url_foreign` anomaly; a dry run counts and queues nothing. The link is read, never mirrored and never part of the diff.
 | **Writes** | `item_mirror` (full row + source revision) |
 | **Failure path** | Unparseable file / auth failure → job `failed` → retry → `dead`. Row-level anomalies (missing item_ref, garbage encoding) → skipped-row report attached to job result, never silent. |
 | **AI** | None. |
@@ -404,9 +405,9 @@ nothing. It reads the registry and writes a system we do not own.
 | | |
 |---|---|
 | **Tag** | `bc.push` |
-| **Produced by** | REVIEW-UI (item button · bulk apply) · SCHEDULER (drift cron) |
-| **Payload** | `{run_id, item_refs: [...]}` — a batch, ~200 |
-| **Logic** | Per `item_ref`: compute the three field values from the registry (`app/bc_fields.py`) → read the last **accepted** value per field from `bc_push_log` → PATCH `dataitems` with only the fields that differ → one ledger row per field sent. An item the pipeline has never processed is skipped and counted, never written. |
+| **Produced by** | REVIEW-UI (item button · bulk apply) · SCHEDULER (drift cron) · INGEST (copied-card reset, 2026-12-08) |
+| **Payload** | `{run_id, item_refs: [...], manual?: bool, reset?: bool}` — a batch, ~200. `reset` *(added 2026-12-08)*: INGEST saw BC holding a link that is not the item's own |
+| **Logic** | Per `item_ref`: compute the three field values from the registry (`app/bc_fields.py`) → read the last **accepted** value per field from `bc_push_log` → PATCH `dataitems` with only the fields that differ → one ledger row per field sent. An item the pipeline has never processed is skipped and counted, never written. **Exception, `reset` jobs only (Denis, 2026-12-08):** an item with no documents is written as processed and holding nothing (own link, DoC and CE `false`), and all three fields are sent whatever the ledger says. A copied BC card carries the original item's link and flags; the ledger records what BC accepted, not what it holds now. |
 | **Emits** | nothing. A leaf, like `report.weekly`. |
 | **Writes** | `bc_push_log` (migration 063) only. Never `document`, `item_document` or `evidence` — invariant 1 is untouched. |
 | **Failure path** | A non-2xx counts `failed`, is recorded in the ledger, and is **excluded from the next run's diff**, so a refused value is retried rather than believed. One item failing does not stop the batch. Job-level failure takes the ordinary backoff and dead-letters. |

@@ -270,11 +270,14 @@ def test_invariant11_csv_and_odata_persist_identically(conn, tmp_path):
     ref = _write(tmp_path / "lj.csv", data)
     odata = [
         {"no": "0.900.0001", "description": "MOTOR KL703", "vendorItemNo": "09000001",
-         "manufacturerCode": "011", "pteMedicalDeviceClass": "RAZRED IIA"},
+         "manufacturerCode": "011", "pteMedicalDeviceClass": "RAZRED IIA",
+         "pteWarehouseURL": ""},
         {"no": "ND1", "description": "CONSUMABLE", "vendorItemNo": "R2",
-         "manufacturerCode": "011", "pteMedicalDeviceClass": "NI MP"},
+         "manufacturerCode": "011", "pteMedicalDeviceClass": "NI MP",
+         "pteWarehouseURL": ""},
         {"no": "U1", "description": "UNCLASSIFIED", "vendorItemNo": "R3",
-         "manufacturerCode": "011", "pteMedicalDeviceClass": ""},
+         "manufacturerCode": "011", "pteMedicalDeviceClass": "",
+         "pteWarehouseURL": ""},
     ]
 
     def snapshot():
@@ -302,9 +305,11 @@ def test_invariant11_csv_and_odata_persist_identically(conn, tmp_path):
 def test_ingest_records_blank_device_class_as_an_anomaly(conn):
     records = [
         {"no": "U1", "description": "UNCLASSIFIED", "vendorItemNo": "R3",
-         "manufacturerCode": "011", "pteMedicalDeviceClass": ""},
+         "manufacturerCode": "011", "pteMedicalDeviceClass": "",
+         "pteWarehouseURL": ""},
         {"no": "K1", "description": "KNOWN", "vendorItemNo": "R4",
-         "manufacturerCode": "011", "pteMedicalDeviceClass": "RAZRED IIA"},
+         "manufacturerCode": "011", "pteMedicalDeviceClass": "RAZRED IIA",
+         "pteWarehouseURL": ""},
     ]
     result = _run_via_runner(conn, "odata", source="bc_odata", records=records)
     rows = conn.execute(
@@ -320,9 +325,11 @@ def test_ingest_records_blank_device_class_as_an_anomaly(conn):
 def test_ingest_records_prose_in_mfr_ref_as_an_anomaly(conn):
     records = [
         {"no": "P1", "description": "WIDGET", "vendorItemNo": "NE BO VEC NA ZALOGI!",
-         "manufacturerCode": "011", "pteMedicalDeviceClass": "RAZRED IIA"},
+         "manufacturerCode": "011", "pteMedicalDeviceClass": "RAZRED IIA",
+         "pteWarehouseURL": ""},
         {"no": "P2", "description": "BUR", "vendorItemNo": "104 H251EF 060",
-         "manufacturerCode": "011", "pteMedicalDeviceClass": "RAZRED IIA"},
+         "manufacturerCode": "011", "pteMedicalDeviceClass": "RAZRED IIA",
+         "pteWarehouseURL": ""},
     ]
     _run_via_runner(conn, "odata", source="bc_odata", records=records)
     rows = conn.execute(
@@ -378,7 +385,8 @@ def test_scrubbed_prose_is_counted_and_its_value_kept_on_the_anomaly(conn):
     original remark survives on the anomaly, so the scrub loses no evidence."""
     records = [
         {"no": "P1", "description": "WIDGET", "vendorItemNo": "NE BO VEČ NA ZALOGI!",
-         "manufacturerCode": "011", "pteMedicalDeviceClass": "RAZRED IIA"},
+         "manufacturerCode": "011", "pteMedicalDeviceClass": "RAZRED IIA",
+         "pteWarehouseURL": ""},
     ]
     result = _run_via_runner(conn, "odata", source="bc_odata", records=records)
 
@@ -598,3 +606,86 @@ def test_log_line_names_whether_the_run_was_a_dry_run(conn, caplog):
     with caplog.at_level(logging.INFO, logger="dentalia.handler.ingest"):
         _run_upload(conn, uid2, dry_run=False)
     assert "dry_run=False" in caplog.text
+
+
+# --------------------------------------------------------------------------- #
+# Copied item cards (2026-12-08). Dentalia creates an item in BC by copying a
+# similar one, and the copy carries our three fields, link included. The sync
+# reads every item, so it is where a link that is not the item's own is seen.
+# --------------------------------------------------------------------------- #
+_BASE = "https://api.cw.dentalia.si"
+
+
+def _link_cfg(base_url=_BASE, link_key="k"):
+    base = load_config()
+    return dataclasses.replace(
+        base, web=dataclasses.replace(base.web, public_base_url=base_url, bc_link_key=link_key))
+
+
+def _odata(no, url=""):
+    return {"no": no, "description": f"ITEM {no}", "vendorItemNo": f"V-{no}",
+            "manufacturerCode": "011", "pteMedicalDeviceClass": "RAZRED I",
+            "pteWarehouseURL": url, "pteValidDeclarationOfConformity": bool(url),
+            "pteValidCECertificate": False}
+
+
+def _reset_jobs(conn):
+    return conn.execute(
+        "SELECT payload FROM job WHERE type='bc.push' ORDER BY id").fetchall()
+
+
+def test_a_copied_card_is_counted_flagged_and_queued_for_a_reset(conn):
+    records = [
+        _odata("000 BCS1 000", f"{_BASE}/item/000%20BCS1%20000?k=k"),
+        _odata("000 BCR1 000", f"{_BASE}/item/000%20BCS1%20000?k=k"),
+        _odata("605275", ""),
+    ]
+    rep = _run_via_runner(conn, "odata", source="bc_odata", records=records,
+                          cfg=_link_cfg())
+
+    assert rep["foreign_url"] == 1
+    jobs = _reset_jobs(conn)
+    assert len(jobs) == 1
+    assert jobs[0]["payload"]["item_refs"] == ["000 BCR1 000"]
+    assert jobs[0]["payload"]["reset"] is True
+    row = conn.execute(
+        "SELECT detail FROM data_anomaly WHERE kind='bc_url_foreign'").fetchall()
+    assert [r["detail"] for r in row] == [
+        {"url": f"{_BASE}/item/000%20BCS1%20000?k=k", "doc": True, "ce": False}]
+
+
+def test_a_dry_run_counts_a_copied_card_and_queues_nothing(conn):
+    records = [_odata("000 BCR1 000", f"{_BASE}/item/000%20BCS1%20000?k=k")]
+    rep = _run(conn, "odata", source="bc_odata", records=records, cfg=_link_cfg(),
+               dry_run=True)
+
+    assert rep["foreign_url"] == 1
+    assert _reset_jobs(conn) == []
+
+
+def test_no_copied_card_queues_no_push(conn):
+    records = [_odata("000 BCS1 000", f"{_BASE}/item/000%20BCS1%20000?k=k"),
+               _odata("605275", "")]
+    rep = _run(conn, "odata", source="bc_odata", records=records, cfg=_link_cfg())
+
+    assert rep["foreign_url"] == 0
+    assert _reset_jobs(conn) == []
+
+
+def test_without_our_link_settings_nothing_is_called_foreign(conn):
+    """A worker without WEB_PUBLIC_BASE_URL would otherwise call every pushed
+    item's link foreign and queue a reset for each."""
+    records = [_odata("000 BCR1 000", f"{_BASE}/item/000%20BCS1%20000?k=k")]
+    rep = _run(conn, "odata", source="bc_odata", records=records,
+               cfg=_link_cfg(base_url=""))
+
+    assert rep["foreign_url"] == 0
+    assert _reset_jobs(conn) == []
+
+
+def test_a_copied_card_from_a_non_device_item_is_caught_too(conn):
+    record = dict(_odata("ND2", f"{_BASE}/item/ND1?k=k"), pteMedicalDeviceClass="NI MP")
+    rep = _run(conn, "odata", source="bc_odata", records=[record], cfg=_link_cfg())
+
+    assert rep["foreign_url"] == 1
+    assert [j["payload"]["item_refs"] for j in _reset_jobs(conn)] == [["ND2"]]

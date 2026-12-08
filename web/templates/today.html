@@ -155,6 +155,44 @@
   {% endif %}
 </section>
 
+{#- Business Central fields (2026-12-08): items the last sync from Business
+    Central saw holding another item's link, a card copied from a similar one
+    (web/bc_url_card.py). The sync queues a reset for each; "Send now" posts
+    the item button with reset=1. Shown only when there is something on it. -#}
+{% set bf = bcfields %}
+{% if bf.rows %}
+<section class="card today-list" id="today-bc-fields">
+  <h2>Business Central fields <span class="today-n">{{ bf.rows | length | num }} to correct</span></h2>
+  <p>The sync of {{ bf.synced | day }} found item{{ "" if bf.rows | length == 1 else "s" }} whose Business Central
+    link points at another item, usually a card copied from a similar item:</p>
+  <table>
+    <thead><tr><th>Item</th><th>Link in Business Central points at</th><th>BC shows</th><th>Our values</th><th>Status</th><th></th></tr></thead>
+    <tbody>
+    {% for r in bf.rows %}
+    <tr>
+      <td><a href="/items/{{ r.item_ref }}">{{ r.item_ref }}</a>{% if r.name %}<br><span class="hint-inline">{{ r.name }}</span>{% endif %}</td>
+      <td>{{ r.points_at }}{% if r.points_at_name %}<br><span class="hint-inline">{{ r.points_at_name }}</span>{% endif %}</td>
+      <td>{% if r.bc_doc is none and r.bc_ce is none %}<span class="hint-inline">not read</span>{% else %}DoC {{ "yes" if r.bc_doc else "no" }}, CE {{ "yes" if r.bc_ce else "no" }}{% endif %}</td>
+      <td>own link, DoC {{ "yes" if r.our_doc else "no" }}, CE {{ "yes" if r.our_ce else "no" }}<br>
+        <span class="hint-inline">{% if r.links %}{{ r.links | num }} document link{{ "" if r.links == 1 else "s" }}{% else %}no documents yet{% endif %}</span></td>
+      <td>{% if r.status == "sent" %}<span class="pill">Sent {{ r.when | day }}, waits for the next sync</span>
+        {%- elif r.status == "refused" %}<span class="pill pill-refused">Refused by BC ({{ r.code }})</span>
+        {%- elif r.status == "queued" %}<span class="pill">Queued for the next push</span>
+        {%- else %}<span class="pill pill-refused">Not sent</span>{% endif %}</td>
+      <td>{% if r.status != "sent" %}
+        <form method="post" action="/items/{{ r.item_ref }}/bc-push" hx-boost="true"
+              hx-confirm="Send {{ r.item_ref }}'s own link to Business Central now{% if not r.links %}, with DoC and CE as &quot;no&quot;{% endif %}?">
+          <input type="hidden" name="reset" value="1">
+          <button type="submit">Send now</button>
+        </form>{% endif %}</td>
+    </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  <p class="hint">A row leaves this card when the next sync reads the item's own link back from Business Central.</p>
+</section>
+{% endif %}
+
 {#- Filed, but maybe ours (2026-11-13): filed documents with no item whose
     printed numbers match, loosely, a Business Central number of their
     manufacturer (web/filed_matches.py). It suggests and writes nothing: the

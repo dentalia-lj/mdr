@@ -129,6 +129,7 @@ navadne besede, ki bi ga nadomestila.
 | `no_text_layer` | Dokument je slika brez besedila, ki bi ga sistem lahko izluščil | Če se to pri istem dobavitelju ponavlja, ga prosite za pravo datoteko | Razvijalčevo, razen če gre vedno za istega dobavitelja |
 | `basic_udi_check_failed` | Koda identifikatorja pripomočka na dokumentu ni prestala lastnega internega preverjanja | Razvijalčevo | Razvijalčevo |
 | `t0_ref_template_miss` | Pravila za branje dokumentacije enega dobavitelja so prenehala delovati, ker je dobavitelj spremenil videz svoje strani | Razvijalčevo — tu ni ničesar, kar bi lahko popravili sami | Razvijalčevo |
+| `bc_url_foreign` | Povezava do dokumentov tega izdelka v Business Centralu kaže na drug izdelek, običajno ker je bila njegova kartica kopirana s podobnega | Nič: sistem sam zapiše pravo povezavo nazaj v Business Central | Informativno |
 
 ### Tabla 3 — kaj pomeni posamezna ocena
 

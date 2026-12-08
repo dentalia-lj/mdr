@@ -312,3 +312,127 @@ def test_apply_skips_what_went_today(client, conn, seeded):
     client.post("/bc-push/apply", data={"confirm": "1"}, follow_redirects=False)
 
     assert _jobs(conn) == []
+
+
+# --------------------------------------------------------------------------- #
+# copied BC cards (2026-12-08): the Today card and the item-page override
+# --------------------------------------------------------------------------- #
+from web import bc_url_card  # noqa: E402
+
+_LINK = "https://api.cw.dentalia.si/item/{}?k=k"
+
+
+def _item(conn, item_ref, name="Widget"):
+    conn.execute(
+        "INSERT INTO item_mirror (item_ref, name, manufacturer_raw, md_flag, catalogue, "
+        "updated_at) VALUES (%s,%s,'t',TRUE,'LJ',now())", (item_ref, name))
+
+
+def _bc_sync(conn, *, when="now()"):
+    """An applied sync from the BC API, finished: what the card dates against."""
+    conn.execute(
+        "INSERT INTO job (type, payload, status, priority, dedupe_key, claimed_at, "
+        f"finished_at) VALUES ('ingest.run', %s, 'done', 'interactive', %s, {when}, {when})",
+        (psycopg.types.json.Jsonb({"source": "bc_odata", "catalogue": "LJ", "ref": "x"}),
+         f"ingest:{uuid.uuid4().hex[:8]}"))
+
+
+def _copied(conn, item_ref, points_at, *, doc=True, ce=False, when="now()"):
+    conn.execute(
+        "INSERT INTO data_anomaly (kind, subject, catalogue, detail, first_seen, last_seen) "
+        f"VALUES ('bc_url_foreign', %s, 'LJ', %s, {when}, {when})",
+        (item_ref, psycopg.types.json.Jsonb(
+            {"url": _LINK.format(points_at.replace(" ", "%20")), "doc": doc, "ce": ce})))
+
+
+def test_the_card_lists_a_copied_card_from_the_last_sync(conn):
+    _item(conn, "000 BCS1 000", "BIOSEAL")
+    _item(conn, "000 BCR1 000", "BIOREPAIR")
+    _bc_sync(conn, when="now() - interval '1 minute'")
+    _copied(conn, "000 BCR1 000", "000 BCS1 000")
+
+    rows = bc_url_card.find(conn)["rows"]
+
+    assert [(r["item_ref"], r["points_at"], r["points_at_name"]) for r in rows] == [
+        ("000 BCR1 000", "000 BCS1 000", "BIOSEAL")]
+    assert rows[0]["bc_doc"] is True and rows[0]["bc_ce"] is False
+    assert rows[0]["our_doc"] is False and rows[0]["links"] == 0
+    assert rows[0]["status"] == "not_sent"
+
+
+def test_an_older_observation_is_not_on_the_card(conn):
+    """A row leaves the card once a later sync no longer sees the item."""
+    _item(conn, "000 BCR1 000")
+    _copied(conn, "000 BCR1 000", "000 BCS1 000", when="now() - interval '8 days'")
+    _bc_sync(conn, when="now() - interval '1 day'")
+
+    assert bc_url_card.find(conn)["rows"] == []
+
+
+def test_the_status_follows_the_push(conn):
+    _item(conn, "Q1")
+    _item(conn, "S1")
+    _item(conn, "F1")
+    _bc_sync(conn, when="now() - interval '2 minutes'")
+    for ref in ("Q1", "S1", "F1"):
+        _copied(conn, ref, "ORIG", when="now() - interval '1 minute'")
+    conn.execute(
+        "INSERT INTO job (type, payload, status, priority, dedupe_key) VALUES "
+        "('bc.push', %s, 'pending', 'delta', 'bc.push:reset:t')",
+        (psycopg.types.json.Jsonb({"run_id": "reset:1", "item_refs": ["Q1"], "reset": True}),))
+    for ref, status in (("S1", 204), ("F1", 400)):
+        conn.execute(
+            "INSERT INTO bc_push_log (item_ref, field, old_value, new_value, http_status, "
+            "response) VALUES (%s,'pteWarehouseURL',NULL,'x',%s,'')", (ref, status))
+
+    got = {r["item_ref"]: r["status"] for r in bc_url_card.find(conn)["rows"]}
+
+    assert got == {"Q1": "queued", "S1": "sent", "F1": "refused"}
+
+
+def test_the_card_is_on_today_only_when_there_is_something(client, conn):
+    _item(conn, "000 BCR1 000", "BIOREPAIR")
+    _bc_sync(conn, when="now() - interval '1 minute'")
+    conn.commit()
+    assert "today-bc-fields" not in client.get("/").text
+
+    _copied(conn, "000 BCR1 000", "000 BCS1 000")
+    conn.commit()
+    page = client.get("/").text
+
+    assert "today-bc-fields" in page
+    assert "000 BCR1 000" in page and "000 BCS1 000" in page
+
+
+def test_send_now_queues_a_reset(client, conn, seeded):
+    resp = client.post(f"/items/{seeded}/bc-push", data={"reset": "1"},
+                       follow_redirects=False)
+
+    assert resp.status_code == 303
+    assert _jobs(conn)[0]["payload"]["reset"] is True
+
+
+def test_the_item_button_resets_an_item_with_no_documents(client, conn):
+    """The override for a wrong value the sync did not catch: with no documents
+    the ordinary push writes nothing, so the button sends the reset."""
+    _item(conn, "NODOCS-1")
+    conn.commit()
+
+    client.post("/items/NODOCS-1/bc-push", follow_redirects=False)
+
+    assert _jobs(conn)[0]["payload"]["reset"] is True
+
+
+def test_the_item_button_is_ordinary_for_an_item_with_documents(client, conn, seeded):
+    client.post(f"/items/{seeded}/bc-push", follow_redirects=False)
+
+    assert "reset" not in _jobs(conn)[0]["payload"]
+
+
+def test_the_item_page_says_what_the_reset_writes(client, conn):
+    _item(conn, "NODOCS-2", "BIOREPAIR")
+    conn.commit()
+
+    page = client.get("/items/NODOCS-2").text
+
+    assert "writes its own link, and DoC and CE as" in page

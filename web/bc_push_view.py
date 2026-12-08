@@ -69,21 +69,32 @@ def register_routes(app, templates, conn_factory, cfg, batch: int = 200,
         return [Depends(require_operator)] if require_operator else []
 
     @app.post("/items/{item_ref:path}/bc-push")
-    def item_bc_push(item_ref: str):
+    def item_bc_push(item_ref: str, reset: str = Form("")):
         """Push this one item now. Enqueues; never writes.
 
         Dedupe is per item per day, the same shape the re-discover button uses:
         pressing twice while one is waiting is not two pushes, and a terminal
         job never blocks tomorrow's.
+
+        A reset (2026-12-08) when Today's copied-card row asks for one
+        (`reset=1`), or when the item has no document links at all: the
+        ordinary push writes nothing for such an item, so the button is the
+        override for a wrong BC value the sync did not catch.
         """
         with conn_factory() as conn:
             today = conn.execute("SELECT current_date AS d").fetchone()["d"]
+            no_links = conn.execute(
+                "SELECT NOT EXISTS (SELECT 1 FROM item_document WHERE item_ref=%s) AS n",
+                (item_ref,)).fetchone()["n"]
+            payload = {"run_id": f"item:{item_ref}", "item_refs": [item_ref],
+                       # `manual`: a click is the one push exempt from the
+                       # once-a-day rule (Denis, 2026-10-07).
+                       "manual": True}
+            if reset == "1" or no_links:
+                payload["reset"] = True
             jid = queue.enqueue(
                 conn, "bc.push",
-                # `manual`: a click is the one push exempt from the
-                # once-a-day rule (Denis, 2026-10-07).
-                {"run_id": f"item:{item_ref}", "item_refs": [item_ref],
-                 "manual": True},
+                payload,
                 f"bc.push:item:{item_ref}:{today.isoformat()}",
                 priority="interactive",
             )

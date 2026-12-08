@@ -19,7 +19,7 @@ never clobber a real handler.
 
 | Tag | Entry point | Emits | Tests |
 |---|---|---|---|
-| `ingest.run` | `handlers/ingest.py:121` | `resolve.group` | `test_ingest_handler.py` |
+| `ingest.run` | `handlers/ingest.py:122` | `resolve.group`; `bc.push` reset for copied BC cards | `test_ingest_handler.py` |
 | `resolve.group` | `handlers/resolve.py:278` | `discover.group` | `test_resolve_handler.py` |
 | `discover.group` | `handlers/discover.py:910` | `fetch.url` ×k, `email.request`, `validate.doc` | `test_discover_handler.py` |
 | `fetch.url` | `handlers/fetch.py:145` | `extract.doc` or `validate.doc`, **or nothing** when the body is not a document | `test_fetch_handler.py` |
@@ -41,7 +41,7 @@ never clobber a real handler.
 | `report.weekly` | `handlers/report.py:168` | nothing | `test_report_handler.py` |
 | `scheduler.tick` | `handlers/scheduler_tick.py:93` | itself, forever (`queue.defer`) | `test_scheduler_tick.py` |
 | `playbook.reonboard` | `handlers/playbook_probe.py:86` | **nothing** — the only `app.crawl` consumer that emits no `fetch.url` | `test_playbook_probe.py`, `test_playbook_probe_web.py` |
-| `bc.push` | `handlers/bc_push.py:195` | nothing — a leaf, like `report.weekly` | `test_bc_push.py`, `test_bc_fields.py`, `test_bc_drift_cron.py` |
+| `bc.push` | `handlers/bc_push.py:195` | nothing — a leaf, like `report.weekly` | `test_bc_push.py`, `test_bc_fields.py`, `test_bc_drift_cron.py`, `test_ingest_handler.py` (reset) |
 
 ## Per tag
 
@@ -52,6 +52,7 @@ Five fixed lines each: **consumes** (payload fields), **writes** (tables),
 - consumes: `source`, `ref.upload_id` (upload source only), `catalogue`, `dry_run?`; priority from `job`, not payload (`ingest.py:125`)
 - writes: `item_mirror` (`ingest.py:76-92`)
 - emits: `resolve.group` per changed item, `resolve:{item_ref}:{rev}`, suppressed when `dry_run`; never for an `NI MP` item, which is mirrored with `md_flag=FALSE` and not grouped (2026-11-06)
+- emits (2026-12-08): one `bc.push` with `reset: true`, `bc.push:reset:{job_id}`, listing every item whose BC link (`pteWarehouseURL`, BC API only) is not its own: a card copied from another item. Counted `foreign_url`, recorded as `bc_url_foreign`; suppressed when `dry_run`. Nothing is foreign while `WEB_PUBLIC_BASE_URL` or `WEB_BC_LINK_KEY` is empty (`bc_fields.is_foreign_url`)
 - fails how: generic. Bad rows are counted, not raised (`_skip`, `ingest.py:158`)
 - note: the two-phase preview/apply path reads `import_inbox` and leaves the row; only apply consumes it
 
@@ -344,9 +345,10 @@ Recency is not bypassed here, unlike the expiry re-look — these groups have no
 document at all, so there is usually nothing in the ledger to skip.
 
 ### `bc.push`
-- consumes: `run_id`, `item_refs` (a batch, ~200)
+- consumes: `run_id`, `item_refs` (a batch, ~200), `manual?`, `reset?`
+- reset (2026-12-08): queued by `ingest.run` for a copied BC card. An item with no documents is written as processed and holding nothing (own link, DoC and CE false), and all three fields are sent whatever the ledger says; counted `reset`. Once a day still applies
 - once a day (Denis, 2026-10-07): the bulk apply and the drift cron send an item at most once per calendar day, refused attempts included (`too_soon` in the result); the item button sets `payload.manual` and is exempt
-- produced by: the item button and the bulk apply (web), and the `bc.push-drift` cron — once a day (`scheduler_run`), queuing only items whose values differ from what BC last accepted (`pending_changes`, the same comparison as the `/bc-push` preview), longest-waiting first, capped by `bc.drift_cap`, emitted only when `bc.write_enabled` AND `scheduler.bc_push_drift_enabled` are both on
+- produced by: the item button and the bulk apply (web), `ingest.run` (copied-card reset), and the `bc.push-drift` cron — once a day (`scheduler_run`), queuing only items whose values differ from what BC last accepted (`pending_changes`, the same comparison as the `/bc-push` preview), longest-waiting first, capped by `bc.drift_cap`, emitted only when `bc.write_enabled` AND `scheduler.bc_push_drift_enabled` are both on
 - writes: `bc_push_log` only. No registry table, so invariant 1 is untouched — this stage reads the registry and writes someone else's system
 - emits: nothing
 - client: built by the handler from `cfg.bc` (`BcClient`) only when `bc.write_enabled` is on and none is injected, and closed at the end of the job; writes on with `BC_BASE_URL` empty raise by name. Each item is `PATCH {base}/dataitems('<no>')`, the number with `'` doubled and fully percent-encoded, `/` as `%2F` included (verified live 2026-09-24), `If-Match: *` -- the ledger is the diff source and BC is never read back
