@@ -201,6 +201,7 @@ the whole table, not only the task that just changed.
 - **Rule:** Base the Claude Code column on measured agent time for comparable work, and size the work to what it is.
 - **Why:** I quoted 11.5 hours for a private checkup skill by rounding nine rows up to half an hour or more and pricing it like production code. The transcript showed the whole investigation, all its scripts included, took 30 agent minutes.
 - **How to apply:** before quoting, read the transcript timestamps or a comparable commit, and say what the figure is based on.
+- **Recurred 2026-12-08:** BC reset + weekly cron quoted as nine rounded rows (0.25 to 2 h) with no measurement; Denis: "be honest". Measured unit then: remove-linked-items, 4.7 h active in one session. Quote per feature from such a unit, not per row.
 
 ## 2026-11-12 · "Commit, then I'll deploy" includes the push
 - **Rule:** When Denis says he will deploy after a commit, push (or ask once, in the same message) before handing over.

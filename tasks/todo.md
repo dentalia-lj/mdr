@@ -1,3 +1,28 @@
+# Tuesday 2026-12-08: BC copied cards, weekly sync cron, drift on
+
+Approved by Denis 2026-12-08 (after two plan reviews and a full BC read: 1 copied
+card of 20,806, `000 BCR1 000`).
+
+- [x] Drift push on: `SCHEDULER_BC_PUSH_DRIFT_ENABLED=true` in server `.env`
+      (backup `.env.bak-2026-12-08`), `up -d worker web`; both containers read true.
+      First run 2026-12-08 20:11 UTC, job 33191: 20 sent, 0 refused (14 first
+      sends + 6 DoC to true, from 21 review decisions 14:36-14:51 that day).
+- [x] Docs say drift is off: deployment.md, limits.md, runbook.md,
+      config-reference.md, guide scheduler EN/SL + bundles.
+- [ ] Tell Natasa BC fields now change on their own once a day.
+- [x] 1. (built, full suite green, not deployed) Copied card reset in the BC sync: profile reads `pteWarehouseURL`;
+      foreign URL -> `bc_url_foreign` anomaly + `bc.push` queued with `reset`;
+      push writes own URL + false/false for an item with no documents. PRD (INGEST
+      Emits, bc.push Logic) + decisions row. Tests incl. the three OData fixtures.
+- [x] 2. (built, not deployed; mockup approved) Today card "Business Central fields" + item-page button sends the reset
+      for an item with no documents. Mockup:
+      `docs/superpowers/specs/2026-12-08-bc-fields-today-card-mockup.html`.
+      Guide EN/SL.
+- [ ] 3. Weekly BC sync cron, items only: tick + switch, alert on an unknown
+      manufacturer code. Spec 2026-10-05 section 4 to be cut down to this first.
+- [ ] Deploy 1 (+2), then reply to Natasa (her sync click is the CW to BC push,
+      it does not catch a copied card).
+
 # Thursday 2026-11-12: Nataša's six Review cases (analysis, nothing built)
 
 Production read 2026-11-12 (server on b7668de). Doc ids: 831 Zlatarna, 1102 label,
@@ -90,7 +115,7 @@ never grouped (`5a108af`); BC sync run by hand, manufacturers then items (job
       list; "Decla ration" and "Izjava EU o skladnosti" DoC markers, measured on
       the corpus first) and a manufacturer correction on Review (spec).
 - [ ] Denis to decide: should a whole-range bind link non-MD items; when to turn on
-      `SCHEDULER_BC_PUSH_DRIFT_ENABLED` (after her review, and not before `[item-currency-next]`); MIYO/JENSEN device
+      `SCHEDULER_BC_PUSH_DRIFT_ENABLED` (**on since 2026-12-08**); MIYO/JENSEN device
       class in BC (doc 16 links 0 items until it is set).
 
 # Backup: registry, archive, imports, config (offer 2026092301, 2026-09-28)
