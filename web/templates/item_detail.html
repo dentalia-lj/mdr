@@ -83,10 +83,16 @@
      `method="post"` form never becomes one (verified against the bundled
      htmx build, 2026-09-11). Boosted, the submit still ends on this same page
      via the ordinary redirect above; only a real confirm dialog is added. #}
+  {# The two buttons sit apart and never share a style (Denis, 2026-12-09:
+     they touched, both solid green, and invited the wrong click). Re-discover
+     searches inside our system, so it is outlined like "Search again" on
+     Missing documents; Update Business Central writes to the ERP and keeps
+     the solid button. Guarded by test_bc_web.py. #}
+  <div class="form-actions">
   <form method="post" action="/items/{{ item.item_ref }}/rediscover"
         hx-boost="true"
         hx-confirm="Search again for {{ item.name }} ({{ item.item_ref }})'s documents now, even if it was searched recently?">
-    <button type="submit">Re-discover documents</button>
+    <button type="submit" class="btn-secondary">Re-discover documents</button>
   </form>
   {# Producer-only, like every button here: it enqueues `bc.push` and never
      opens a connection to BC. What it will send depends on what this item
@@ -99,6 +105,7 @@
         hx-confirm="{% if bc_no_links %}We hold no documents for {{ item.name }} ({{ item.item_ref }}). Queue a Business Central update that writes its own link, and DoC and CE as &quot;no&quot;?{% else %}Queue a Business Central update for {{ item.name }} ({{ item.item_ref }}) now?{% endif %}">
     <button type="submit">Update Business Central</button>
   </form>
+  </div>
 </div>
 
 {# Same card as the manufacturer page, scoped to one article. Above

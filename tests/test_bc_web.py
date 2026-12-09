@@ -438,6 +438,29 @@ def test_the_item_page_says_what_the_reset_writes(client, conn):
     assert "writes its own link, and DoC and CE as" in page
 
 
+def test_the_item_page_buttons_cannot_be_mistaken(client, conn):
+    """Re-discover and Update Business Central sat touching, both the same green
+    pill (Denis, 2026-12-09). One searches inside our system, the other writes
+    to Business Central: they sit in a spaced row and never share a style."""
+    import re
+
+    _item(conn, "BTN-1")
+    conn.commit()
+
+    page = client.get("/items/BTN-1").text
+    row = re.search(r'<div class="form-actions">(.*?)</div>', page, re.S)
+    assert row, "the two buttons are not in a spaced .form-actions row"
+
+    def button(action):
+        m = re.search(re.escape(action) + r'".*?<button type="submit"([^>]*)>',
+                      row.group(1), re.S)
+        assert m, f"no {action} button in the row"
+        return m.group(1)
+
+    assert 'class="btn-secondary"' in button("/rediscover")
+    assert button("/rediscover") != button("/bc-push")
+
+
 def test_only_a_queued_reset_reads_as_queued(conn):
     """A drift or bulk push carrying the item sends only what the ledger diff
     says, which may not include the link."""

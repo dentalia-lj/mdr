@@ -13,7 +13,8 @@ Mostly no.
 - Nothing on this page deletes a document, and nothing changes just by looking.
 - **Re-discover documents** only asks the system to search for paperwork again. It
   does not add, remove, or approve anything by itself. The browser asks you to
-  confirm before it starts.
+  confirm before it starts. It is the outlined button; **Update Business
+  Central**, beside it, is the solid green one.
 - **Covers this item** and **Does not** decide whether one document you can already
   see counts for this one product. They do not touch the document itself, or any
   other product it might cover.

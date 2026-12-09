@@ -14,7 +14,8 @@ Večinoma ne.
 - Nič na tej strani ne izbriše dokumenta, in samo gledanje ničesar ne spremeni.
 - **Re-discover documents** sistem le prosi, naj znova poišče dokumentacijo. Sam
   po sebi nič ne doda, odstrani ali odobri. Brskalnik pred tem prosi za
-  potrditev.
+  potrditev. To je obrobljeni gumb; **Update Business Central** ob njem je
+  polni zeleni.
 - **Covers this item** in **Does not** odločata, ali en dokument, ki ga že
   vidite, velja za ta izdelek. Ne dotikata se dokumenta samega ali katerega
   koli drugega izdelka, ki ga morda pokriva.
