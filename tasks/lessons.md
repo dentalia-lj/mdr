@@ -259,6 +259,11 @@ the whole table, not only the task that just changed.
 - Why: the goal was "two-way sync on, every BC item has its correct URL". Two attack reviews found ten defects and I answered with a daily reconcile redesign, five decisions and 15 h. Denis: "this has gone way out of control"; his own procedure was check each URL on sync, fix it, mark for push, which the deployed code already does except for empty URLs.
 - How to apply: ask "what is the smallest change after which the goal is true?" before writing any proposal; list the other findings as optional, one line each.
 
+## 2026-12-09 State the blast radius in the approval question, not after the build
+- Rule: when a change widens what we write to an outside system, the question that asks for approval names the count and the kind of item ("writes to ~14,000 items with no documents"), not the mechanism ("empty counts as wrong").
+- Why: I proposed "an empty URL counts as wrong too" from Denis's goal "every item in BC has the correct URL". He approved the mechanism; only after deploy, looking at the push page, did he see it meant 14,000 writes, and said "empty link is not wrong, it's empty". Reverted before the first run (c760d93).
+- How to apply: before asking "build it?", say who gets written and how many, in the first line.
+
 ## 2026-12-09 Denis deploys, never me
 - Rule: Denis alone runs a push or a deploy to the Dentalia server. "deploy" in his message means he is doing it or wants the command, never that I run it. I give the exact command and the undo, and afterwards I may run read-only checks.
 - Why: on "pushed, deploy" I sent the ssh deploy command myself. The hook blocked it and nothing ran, but he had already deployed and said "i deployed, never you".
