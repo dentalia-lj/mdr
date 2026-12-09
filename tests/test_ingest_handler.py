@@ -689,3 +689,21 @@ def test_a_copied_card_from_a_non_device_item_is_caught_too(conn):
 
     assert rep["foreign_url"] == 1
     assert [j["payload"]["item_refs"] for j in _reset_jobs(conn)] == [["ND2"]]
+
+
+def test_resets_go_in_batches_like_every_other_push(conn, monkeypatch):
+    """A config slip (a changed link key) makes every pushed item foreign; one
+    job of thousands of PATCHes would outlive the visibility timeout."""
+    monkeypatch.setattr(ih, "BC_RESET_BATCH", 2)
+    records = [_odata(f"C{i}", f"{_BASE}/item/ORIG?k=k") for i in range(5)]
+    _run(conn, "odata", source="bc_odata", records=records, cfg=_link_cfg())
+
+    assert [j["payload"]["item_refs"] for j in _reset_jobs(conn)] == [
+        ["C0", "C1"], ["C2", "C3"], ["C4"]]
+
+
+def test_an_item_read_twice_is_reset_once(conn):
+    records = [_odata("C1", f"{_BASE}/item/ORIG?k=k")] * 2
+    _run(conn, "odata", source="bc_odata", records=records, cfg=_link_cfg())
+
+    assert [j["payload"]["item_refs"] for j in _reset_jobs(conn)] == [["C1"]]

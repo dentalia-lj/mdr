@@ -436,3 +436,31 @@ def test_the_item_page_says_what_the_reset_writes(client, conn):
     page = client.get("/items/NODOCS-2").text
 
     assert "writes its own link, and DoC and CE as" in page
+
+
+def test_only_a_queued_reset_reads_as_queued(conn):
+    """A drift or bulk push carrying the item sends only what the ledger diff
+    says, which may not include the link."""
+    _item(conn, "D1")
+    _bc_sync(conn, when="now() - interval '2 minutes'")
+    _copied(conn, "D1", "ORIG", when="now() - interval '1 minute'")
+    conn.execute(
+        "INSERT INTO job (type, payload, status, priority, dedupe_key) VALUES "
+        "('bc.push', %s, 'pending', 'sweep', 'bc.push:drift:t:0')",
+        (psycopg.types.json.Jsonb({"run_id": "drift:t", "item_refs": ["D1"]}),))
+
+    assert [r["status"] for r in bc_url_card.find(conn)["rows"]] == ["not_sent"]
+
+
+def test_the_card_dates_against_any_applied_sync(conn):
+    """Invariant 11: no screen may depend on which source an import used."""
+    _item(conn, "E1")
+    _bc_sync(conn, when="now() - interval '3 days'")
+    _copied(conn, "E1", "ORIG", when="now() - interval '2 days'")
+    assert [r["item_ref"] for r in bc_url_card.find(conn)["rows"]] == ["E1"]
+    conn.execute(
+        "INSERT INTO job (type, payload, status, priority, dedupe_key, claimed_at) "
+        "VALUES ('ingest.run', %s, 'done', 'interactive', 'ingest:csv-t', now() - interval '1 day')",
+        (psycopg.types.json.Jsonb({"source": "csv", "catalogue": "LJ", "ref": "x.csv"}),))
+
+    assert bc_url_card.find(conn)["rows"] == []

@@ -64,6 +64,11 @@ from app.results import Result
 
 log = logging.getLogger("dentalia.handler.ingest")
 
+#: Items per copied-card reset job: the batch every other `bc.push` producer
+#: uses. A config slip (a changed link key) makes every pushed item foreign,
+#: and one job of thousands of PATCHes would outlive the visibility timeout.
+BC_RESET_BATCH = 200
+
 # The mirror columns compared to decide "changed" (order matches _DIFF_SELECT).
 # mirror_rev / updated_at are bookkeeping, never part of the diff.
 _DIFF_COLS = ("name", "manufacturer_raw", "mfr_ref", "md_flag", "product_class",
@@ -278,12 +283,15 @@ def handle_ingest_run(conn, job: dict, cfg: Config | None = None,
     # each item's own link, and DoC and CE as false while we hold no documents
     # for it (Denis, 2026-12-08). Not a dry run's business: it writes nothing.
     if foreign and not dry_run:
-        queue.enqueue(
-            conn, "bc.push",
-            {"run_id": f"reset:{job.get('id')}", "item_refs": foreign, "reset": True},
-            dedupe_key=f"bc.push:reset:{job.get('id')}",
-            priority=priority,
-        )
+        refs = list(dict.fromkeys(foreign))  # a page read twice is one reset
+        for n, i in enumerate(range(0, len(refs), BC_RESET_BATCH)):
+            queue.enqueue(
+                conn, "bc.push",
+                {"run_id": f"reset:{job.get('id')}",
+                 "item_refs": refs[i:i + BC_RESET_BATCH], "reset": True},
+                dedupe_key=f"bc.push:reset:{job.get('id')}:{n}",
+                priority=priority,
+            )
 
     if spool is not None and not dry_run:
         import_spool.consume(conn, payload["ref"]["upload_id"])

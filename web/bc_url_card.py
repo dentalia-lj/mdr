@@ -7,7 +7,9 @@ link and DoC/CE flags. The sync queues a reset push for each one
 its button sends the reset now. Reads only, like every Today card.
 
 A row stays until a later sync stops seeing the item: the anomaly ledger keeps
-the row, so the card dates it against the last applied BC sync.
+the row, so the card dates it against the last applied sync. Only a queued
+reset reads as queued: a drift or bulk push sends what the ledger diff says,
+which may not include the link.
 Mockup: `docs/superpowers/specs/2026-12-08-bc-fields-today-card-mockup.html`.
 """
 from __future__ import annotations
@@ -18,12 +20,12 @@ from urllib.parse import unquote, urlsplit
 from app import bc_fields
 from app.handlers.bc_push import HOLDINGS_FOR_MANY_SQL
 
-#: The last applied sync from the BC API. A file import reads no links, so it
-#: cannot say a copied card was fixed, and does not count.
+#: The last applied catalogue sync, whatever its source: invariant 11, no
+#: screen depends on which adapter ran. A file import reads no links, so after
+#: one the card is empty until the next sync from the BC API reads them again.
 _LAST_SYNC_SQL = """
 SELECT max(claimed_at) AS t FROM job
  WHERE type = 'ingest.run' AND status = 'done'
-   AND payload->>'source' = 'bc_odata'
    AND coalesce((payload->>'dry_run')::boolean, false) = false
 """
 
@@ -50,6 +52,7 @@ SELECT DISTINCT r.ref AS item_ref
   FROM job j, jsonb_array_elements_text(j.payload->'item_refs') AS r(ref)
  WHERE j.type = 'bc.push' AND j.status IN ('pending', 'running', 'failed')
    AND r.ref = ANY(%s)
+   AND coalesce((j.payload->>'reset')::boolean, false)
 """
 
 
