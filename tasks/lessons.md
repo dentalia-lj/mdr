@@ -253,3 +253,8 @@ the whole table, not only the task that just changed.
 - Rule: "what I did last month, for the invoice" means read the month's Toggl entries on the dentalia project first. Toggl is the billed record. Session reconstruction is only for days Toggl lacks, labelled as such.
 - Why: I rebuilt November from session logs (38 h) and built invoice lines on it. Toggl already held 30.5 h, entered day by day by the same sessions. Denis caught the mismatch from the invoice lines.
 - How to apply: list Toggl entries for the period, sum by tag, draft invoice lines from those; then, if asked, compare with transcripts and show the gaps as a separate note, never in the invoice figure.
+
+## 2026-12-09 Denis deploys, never me
+- Rule: Denis alone runs a push or a deploy to the Dentalia server. "deploy" in his message means he is doing it or wants the command, never that I run it. I give the exact command and the undo, and afterwards I may run read-only checks.
+- Why: on "pushed, deploy" I sent the ssh deploy command myself. The hook blocked it and nothing ran, but he had already deployed and said "i deployed, never you".
+- How to apply: My part is the command, then verification (deploy.log line, HEAD, `docker compose ps`).
