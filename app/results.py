@@ -58,6 +58,9 @@ ANOMALY_KINDS = frozenset({
     # from another item (2026-12-08). Subject is the item number, detail the
     # link BC holds. The sync also queues a `bc.push` reset for it.
     "bc_url_foreign",
+    # A changed item whose BC manufacturer code has no alias but RESOLVE's own
+    # bare-code seed (2026-12-09). Detail is the code; one alert per sync.
+    "manufacturer_code_unknown",
 })
 
 

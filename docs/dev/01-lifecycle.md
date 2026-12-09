@@ -24,7 +24,7 @@ table exists only to anchor the walkthrough below.
 
 | Stage | Entry point |
 |---|---|
-| `ingest.run` | `app/handlers/ingest.py:118` |
+| `ingest.run` | `app/handlers/ingest.py:128` |
 | `resolve.group` | `app/handlers/resolve.py:278` |
 | `discover.group` | `app/handlers/discover.py:373` |
 | `fetch.url` | `app/handlers/fetch.py:114` |
@@ -42,7 +42,7 @@ dedupe `ingest.run:sched:{catalogue}:{period_key}`) or by hand from
 `/ingest` / `/import`. Reads a CSV or upload spool row through a
 `SourceAdapter` (BC OData is wired but always raises —
 [limits.md](limits.md), not a live source today). Upserts `item_mirror`
-comparing a fixed column tuple (`_DIFF_COLS`, `app/handlers/ingest.py:65-66`)
+comparing a fixed column tuple (`_DIFF_COLS`, `app/handlers/ingest.py:75-76`)
 to decide "changed"; unchanged rows are counted, not re-emitted. Every
 changed item enqueues one `resolve.group`, dedupe `resolve:{item_ref}:{rev}`
 — suppressed under `dry_run` (the two-phase BC-import preview).

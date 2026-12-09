@@ -330,7 +330,9 @@ migration 019) are counted on a job's result and surfaced on `/data-quality`:
 `md_class_blank`, `mfr_ref_missing`, `mfr_ref_prose`, `manufacturer_code_blank`,
 `reclassified_non_md`, `cert_reference_unresolved`, `no_text_layer`,
 `t0_ref_template_miss`, `basic_udi_check_failed`, `bc_url_foreign` (2026-12-08: BC
-holds a link on the item that is not its own, a copied card).
+holds a link on the item that is not its own, a copied card),
+`manufacturer_code_unknown` (2026-12-09: a changed item's BC manufacturer code
+has no alias but RESOLVE's own bare-code seed; the sync alerts once per run).
 
 `code_shape_unexpected` and `blocked_item` were removed on 2026-08-19: both had
 no producer and no rule in any normative document to write one against, and

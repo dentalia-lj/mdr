@@ -130,6 +130,7 @@ navadne besede, ki bi ga nadomestila.
 | `basic_udi_check_failed` | Koda identifikatorja pripomočka na dokumentu ni prestala lastnega internega preverjanja | Razvijalčevo | Razvijalčevo |
 | `t0_ref_template_miss` | Pravila za branje dokumentacije enega dobavitelja so prenehala delovati, ker je dobavitelj spremenil videz svoje strani | Razvijalčevo — tu ni ničesar, kar bi lahko popravili sami | Razvijalčevo |
 | `bc_url_foreign` | Povezava do dokumentov tega izdelka v Business Centralu kaže na drug izdelek, običajno ker je bila njegova kartica kopirana s podobnega | Nič: sistem sam zapiše pravo povezavo nazaj v Business Central | Informativno |
+| `manufacturer_code_unknown` | Business Central temu izdelku daje šifro proizvajalca, ki je še ne poznamo, zato je izdelek uvrščen pod golo šifro | Povejte osebi, ki upravlja sistem: doda proizvajalca in na novo uvrsti njegove izdelke. Opozorilo je že prejela | Razvijalčevo |
 
 ### Tabla 3 — kaj pomeni posamezna ocena
 

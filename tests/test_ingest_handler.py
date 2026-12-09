@@ -731,3 +731,86 @@ def test_an_item_read_twice_is_reset_once(conn):
     _run(conn, "odata", source="bc_odata", records=records, cfg=_link_cfg())
 
     assert [j["payload"]["item_refs"] for j in _reset_jobs(conn)] == [["C1"]]
+
+
+# --------------------------------------------------------------------------- #
+# Unknown manufacturer code (Denis, 2026-12-09). RESOLVE files an item whose
+# code has no alias under the bare code. The sync says so, once per run, so a
+# person adds the manufacturer and regroups before documents attach.
+# --------------------------------------------------------------------------- #
+def _alias(conn, code, source="vendor-master"):
+    conn.execute(
+        "INSERT INTO manufacturer_alias (raw_name, canonical_name, source) "
+        "VALUES (%s, %s, %s)", (code, f"MFR {code}", source))
+
+
+@pytest.fixture
+def sent(monkeypatch):
+    calls = []
+    monkeypatch.setattr(ih.alerts, "notify",
+                        lambda url, title, message, **kw: calls.append((title, message)) or True)
+    return calls
+
+
+def _alert_cfg():
+    base = load_config()
+    return dataclasses.replace(
+        base, alerts=dataclasses.replace(base.alerts, webhook_url="https://ntfy.example/t"))
+
+
+def test_an_unknown_manufacturer_code_is_counted_flagged_and_alerted_once(conn, sent):
+    records = [dict(_odata("N1"), manufacturerCode="10999"),
+               dict(_odata("N2"), manufacturerCode="10999"),
+               _odata("K1")]
+    _alias(conn, "011")
+    rep = _run_via_runner(conn, "odata", source="bc_odata", records=records,
+                          cfg=_alert_cfg())
+
+    assert rep["mfr_code_unknown"] == 2
+    kinds = conn.execute(
+        "SELECT subject, detail FROM data_anomaly "
+        " WHERE kind='manufacturer_code_unknown' ORDER BY subject").fetchall()
+    assert [(k["subject"], k["detail"]) for k in kinds] == [
+        ("N1", {"code": "10999"}), ("N2", {"code": "10999"})]
+    assert len(sent) == 1
+    assert "10999" in sent[0][1]
+    # Not held: the item is mirrored and grouped as before; regroup repairs it.
+    assert conn.execute(
+        "SELECT count(*) AS n FROM job WHERE type='resolve.group'").fetchone()["n"] == 3
+
+
+def test_a_code_resolve_seeded_by_itself_is_still_unknown(conn, sent):
+    """RESOLVE writes `code -> code` on a miss; that row is not a manufacturer."""
+    _alias(conn, "011", source="self-seed")
+    rep = _run(conn, "odata", source="bc_odata", records=[_odata("K1")],
+               cfg=_alert_cfg())
+
+    assert rep["mfr_code_unknown"] == 1
+    assert len(sent) == 1
+
+
+def test_a_known_code_sends_nothing(conn, sent):
+    _alias(conn, "011")
+    rep = _run(conn, "odata", source="bc_odata", records=[_odata("K1")],
+               cfg=_alert_cfg())
+
+    assert rep["mfr_code_unknown"] == 0
+    assert sent == []
+
+
+def test_a_dry_run_counts_an_unknown_code_and_alerts_nobody(conn, sent):
+    rep = _run(conn, "odata", source="bc_odata", records=[_odata("K1")],
+               cfg=_alert_cfg(), dry_run=True)
+
+    assert rep["mfr_code_unknown"] == 1
+    assert sent == []
+
+
+def test_an_unchanged_item_is_not_reported_again(conn, sent):
+    _run(conn, "odata", source="bc_odata", records=[_odata("K1")], cfg=_alert_cfg())
+    sent.clear()
+    rep = _run(conn, "odata", source="bc_odata", records=[_odata("K1")],
+               cfg=_alert_cfg())
+
+    assert rep["mfr_code_unknown"] == 0
+    assert sent == []

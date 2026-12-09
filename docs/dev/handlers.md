@@ -19,7 +19,7 @@ never clobber a real handler.
 
 | Tag | Entry point | Emits | Tests |
 |---|---|---|---|
-| `ingest.run` | `handlers/ingest.py:127` | `resolve.group`; `bc.push` reset for copied BC cards | `test_ingest_handler.py` |
+| `ingest.run` | `handlers/ingest.py:128` | `resolve.group`; `bc.push` reset for a copied or empty BC link | `test_ingest_handler.py` |
 | `resolve.group` | `handlers/resolve.py:278` | `discover.group` | `test_resolve_handler.py` |
 | `discover.group` | `handlers/discover.py:910` | `fetch.url` ×k, `email.request`, `validate.doc` | `test_discover_handler.py` |
 | `fetch.url` | `handlers/fetch.py:145` | `extract.doc` or `validate.doc`, **or nothing** when the body is not a document | `test_fetch_handler.py` |
@@ -49,11 +49,11 @@ Five fixed lines each: **consumes** (payload fields), **writes** (tables),
 **emits** (with dedupe key), **fails how**, **note**.
 
 ### `ingest.run`
-- consumes: `source`, `ref.upload_id` (upload source only), `catalogue`, `dry_run?`; priority from `job`, not payload (`ingest.py:125`)
-- writes: `item_mirror` (`ingest.py:76-92`)
+- consumes: `source`, `ref.upload_id` (upload source only), `catalogue`, `dry_run?`; priority from `job`, not payload (`ingest.py:132`)
+- writes: `item_mirror` (`ingest.py:83-99`)
 - emits: `resolve.group` per changed item, `resolve:{item_ref}:{rev}`, suppressed when `dry_run`; never for an `NI MP` item, which is mirrored with `md_flag=FALSE` and not grouped (2026-11-06)
 - emits (2026-12-08): `bc.push` with `reset: true`, `bc.push:reset:{job_id}:{n}`, in batches of 200 (`BC_RESET_BATCH`), listing every item whose BC link (`pteWarehouseURL`, BC API only) is not its own: a card copied from another item. Counted `foreign_url`, recorded as `bc_url_foreign`; suppressed when `dry_run`. Since 2026-12-09 an empty link is wrong too: counted `missing_url`, queued in the same batches, no anomaly (thousands start empty; the Today card is for copies). Nothing is foreign while `WEB_PUBLIC_BASE_URL` or `WEB_BC_LINK_KEY` is empty (`bc_fields.is_foreign_url`)
-- fails how: generic. Bad rows are counted, not raised (`_skip`, `ingest.py:158`)
+- fails how: generic. Bad rows are counted, not raised (`_skip`, `ingest.py:186`). A changed item whose manufacturer code has no alias but RESOLVE's own `self-seed` is counted `mfr_code_unknown`, recorded as `manufacturer_code_unknown`, and still mirrored and grouped (under the bare code; `regroup` repairs it); a non-dry run with any sends one `alerts.notify` naming the codes (2026-12-09)
 - note: the two-phase preview/apply path reads `import_inbox` and leaves the row; only apply consumes it
 
 ### `resolve.group`

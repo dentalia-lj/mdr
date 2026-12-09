@@ -54,6 +54,7 @@ from __future__ import annotations
 import dataclasses
 import logging
 
+from app import alerts
 from app import import_spool
 from app import queue
 from app.adapters import source as src
@@ -159,7 +160,7 @@ def handle_ingest_run(conn, job: dict, cfg: Config | None = None,
     # stable even when a run never hits a given branch (e.g. no skips).
     for key in ("seen", "changed", "unchanged", "non_md", "reclassified_non_md",
                 "md_unknown", "missing_mfr_ref", "mfr_ref_prose", "skipped",
-                "foreign_url", "missing_url"):
+                "foreign_url", "missing_url", "mfr_code_unknown"):
         r.count(key, 0)
     # Items whose BC link is not their own: a copied card (2026-12-08), or no
     # link at all (Denis, 2026-12-09: every BC item carries its own link). Read
@@ -168,6 +169,19 @@ def handle_ingest_run(conn, job: dict, cfg: Config | None = None,
     foreign: list[str] = []
     # Our own link needs both settings; without them there is nothing to write.
     link_settings = bool(cfg.web.public_base_url and cfg.web.bc_link_key)
+    # Manufacturer codes with no alias a person or BC wrote (Denis, 2026-12-09).
+    # RESOLVE files such an item under the bare code and writes `code -> code`
+    # as `self-seed`, which is why that row does not count as known.
+    known_codes: dict[str, bool] = {}
+    unknown_codes: dict[str, int] = {}
+
+    def _code_known(code: str) -> bool:
+        if code not in known_codes:
+            known_codes[code] = conn.execute(
+                "SELECT 1 FROM manufacturer_alias "
+                " WHERE raw_name = %s AND source <> 'self-seed'", (code,),
+            ).fetchone() is not None
+        return known_codes[code]
 
     def _skip(reason: str, raw: dict) -> None:
         r.count("skipped")
@@ -278,6 +292,14 @@ def handle_ingest_run(conn, job: dict, cfg: Config | None = None,
             r.count("unchanged")
             continue
 
+        # Reported, not held: an item grouped under a bare code is undone by
+        # `regroup --manufacturer <code>` once the manufacturer exists.
+        if row.manufacturer_raw and not _code_known(row.manufacturer_raw):
+            r.count("mfr_code_unknown")
+            r.anomaly("manufacturer_code_unknown", subject=row.item_ref,
+                      catalogue=row.catalogue, detail={"code": row.manufacturer_raw})
+            unknown_codes[row.manufacturer_raw] = unknown_codes.get(row.manufacturer_raw, 0) + 1
+
         if not dry_run:
             rev = conn.execute(_UPSERT, (row.item_ref, *new)).fetchone()["mirror_rev"]
             queue.enqueue(
@@ -304,6 +326,18 @@ def handle_ingest_run(conn, job: dict, cfg: Config | None = None,
 
     if spool is not None and not dry_run:
         import_spool.consume(conn, payload["ref"]["upload_id"])
+
+    # One line to a person per run, never per item. `notify` never raises and
+    # is silent with no webhook set.
+    if unknown_codes and not dry_run:
+        codes = ", ".join(f"{c} ({n})" for c, n in sorted(unknown_codes.items()))
+        alerts.notify(
+            cfg.alerts.webhook_url, "Dentalia: unknown manufacturer code",
+            f"The catalogue sync met manufacturer codes we do not know: {codes}. "
+            "Their items are grouped under the bare code. Run the manufacturers "
+            "step (runbook, weekly sync step 0), then "
+            "`python -m app.cli regroup --manufacturer <code>`.",
+            priority=alerts.HIGH)
 
     out = r.as_dict()
     # Anomalies are NOT recorded here. app/workers/runner.py's generic

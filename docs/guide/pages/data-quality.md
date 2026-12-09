@@ -130,6 +130,7 @@ label standing in for it.
 | `basic_udi_check_failed` | A device-identifier code on a document failed its own internal check | A developer's | A developer's |
 | `t0_ref_template_miss` | The system's reading rules for one supplier's paperwork stopped working, because the supplier changed how their page looks | A developer's — nothing for you to fix here | A developer's |
 | `bc_url_foreign` | The link to this product's documents in Business Central points at another product, usually because its card was copied from a similar one | Nothing: the system writes the right link back to Business Central by itself | Informational |
+| `manufacturer_code_unknown` | Business Central gives this product a manufacturer code we do not know yet, so the product is filed under the bare code | Tell the person who runs the system: they add the manufacturer and refile its products. An alert has already gone to them | A developer's |
 
 ### Board 3 — what each verdict means
 
