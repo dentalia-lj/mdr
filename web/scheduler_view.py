@@ -265,6 +265,30 @@ def _cron_specs(sched) -> list[dict]:
                 "item that turns out unchanged costs a diff and no write"
             ),
         },
+        {
+            # 2026-12-09: the run a person started by hand every week since
+            # 2026-10-05. The sync itself finds copied and empty links and
+            # unknown manufacturer codes; this row only says when it starts.
+            "key": "ingest.bc-weekly",
+            "ledger": "ingest.bc-weekly",
+            "label": "Business Central — weekly catalogue sync",
+            "cadence": "weekly, Monday early morning UTC",
+            "cadence_hours": 24 * 7,
+            "period": periods.period_key_isoweek,
+            # No Run now: `web` holds no BC address. The runbook's CLI line
+            # starts the same run by hand.
+            "job_type": None,
+            "enabled": sched.bc_ingest_enabled,
+            "note": (
+                "emission is "
+                + ("ON" if sched.bc_ingest_enabled else "OFF")
+                + " (SCHEDULER_BC_INGEST_ENABLED), and does nothing either "
+                "while BC_BASE_URL is empty. Reads every item in Business "
+                "Central; an item whose link is empty or another item's is "
+                "queued for its own link, and an unknown manufacturer code "
+                "sends one alert"
+            ),
+        },
     ]
 
 

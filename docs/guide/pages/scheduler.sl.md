@@ -1,6 +1,6 @@
 # Scheduler
 
-**V enem stavku:** ta stran prikazuje deset opravil, ki jih sistem izvaja po
+**V enem stavku:** ta stran prikazuje enajst opravil, ki jih sistem izvaja po
 lastnem urniku, ali je vsako od njih nedavno steklo, in vam omogoča, da tri
 od njih zaženete predčasno.
 
@@ -12,7 +12,7 @@ od njih zaženete predčasno.
 
 Ne.
 
-- **Run now** obstaja pri treh od desetih vrstic. Pritisk nanj to opravilo
+- **Run now** obstaja pri treh od enajstih vrstic. Pritisk nanj to opravilo
   zažene predčasno — nič ne preskoči, prekliče ali podvoji. Če naj bi isto
   opravilo tako ali tako kmalu steklo po lastnem urniku, se oba zliata v en
   sam zagon, namesto da bi se delo opravilo dvakrat.
@@ -25,8 +25,8 @@ Ne.
 
 ## Kaj je to
 
-Sedem opravil teče samih od sebe po urniku, ne da bi kdo kaj kliknil. Ta stran
-prikaže vseh deset: kdaj je vsako nazadnje steklo, ali teče pravočasno, ali je
+Enajst opravil teče samih od sebe po urniku, ne da bi kdo kaj kliknil. Ta stran
+prikaže vseh enajst: kdaj je vsako nazadnje steklo, ali teče pravočasno, ali je
 še vedno **armed**, in kaj je povedalo zadnje tedensko poročilo.
 
 **Armed** pomeni, da ima sistem še vedno živo navodilo, naj to opravilo izvaja
@@ -56,7 +56,7 @@ Nič. Dovolj je, da ste prijavljeni.
 ## Kaj storite
 
 1. Kliknite **Scheduler** v bloku **Operator** na dnu menija.
-2. Preberite stolpec **State** za vsako od desetih opravil — glejte
+2. Preberite stolpec **State** za vsako od enajstih opravil — glejte
    razpredelnico ocen spodaj.
 3. Če ima vrstica gumb **Run now** in želite, da se opravilo izvede
    predčasno, ga pritisnite.
@@ -67,7 +67,7 @@ Nič. Dovolj je, da ste prijavljeni.
 
 ## Kaj se zgodi nato
 
-Deset opravil, in ali ima vsako od njih delujoč gumb **Run now**:
+Enajst opravil, in ali ima vsako od njih delujoč gumb **Run now**:
 
 | Opravilo | Kaj počne | Gumb **Run now**? |
 |---|---|---|
@@ -81,8 +81,9 @@ Deset opravil, in ali ima vsako od njih delujoč gumb **Run now**:
 | **EUDAMED device sweep — mark due** | Označi proizvajalce, pri katerih je pregled pripomočkov na vrsti. Pregleda nikoli ne zažene sam: za vsakega dobavitelja človek pritisne **Start the check** na strani [Manufacturers](manufacturers.sl.md) | Ne |
 | **Health watch** | Pošlje eno vrstico na opozorilni kanal, kadar se storitev neha javljati, se čakalna vrsta ustavi ali eno od teh opravil odmre. Enkrat na težavo, z drugo vrstico, ko se razreši | Ne |
 | **Business Central — re-push what drifted** | Enkrat na dan pošlje tri skladnostna polja nazaj v Business Central za tiste artikle, pri katerih se je odgovor spremenil, najstarejše najprej. Potrebuje dve stikali: pisanje nazaj samo in še ločeno stikalo samo za to opravilo, da se je lahko prvo skupno pošiljanje preverilo, preden je začelo samo polniti Business Central. Obe sta vklopljeni od 8. decembra 2026 | Ne |
+| **Business Central — weekly catalogue sync** | Enkrat na teden, v ponedeljek zgodaj zjutraj, prebere vse artikle v Business Centralu in posodobi naš seznam izdelkov. Artikel brez povezave do svojih dokumentov ali s povezavo drugega artikla (kopirana kartica) gre v vrsto za svojo povezavo. Šifra proizvajalca, ki je ne poznamo, sproži eno opozorilo. Izklopljeno, dokler se ne vklopi njegovo stikalo | Ne |
 
-Sedem opravil brez gumba teče znotraj sistema samega — ni ničesar ločenega,
+Osem opravil brez gumba teče znotraj sistema samega — ni ničesar ločenega,
 kar bi lahko zagnali ročno. Stran to pove neposredno, z drobnim tiskom pod
 vsako od teh vrstic. Za natančno besedilo glejte prevajalno razpredelnico
 spodaj.
@@ -108,7 +109,7 @@ spodaj.
 ## Besede, ki jih uporablja zaslon
 | Kar piše na strani | Kar to pomeni |
 |---|---|
-| **Cron** | Eno od desetih opravil, ki tečejo po lastnem urniku |
+| **Cron** | Eno od enajstih opravil, ki tečejo po lastnem urniku |
 | **Cadence** | Kako pogosto naj bi opravilo teklo — mesečno, dnevno, tedensko ali vsakih nekaj ur |
 | **Current period** / **Last recorded** | Interna oznaka za "ta mesec" ali "ta teden" — uporablja se za ugotavljanje, ali je opravilo za zdaj že steklo |
 | **Ledger** (the code shown under each task's name) | Interno ime zapisa. Ne upoštevajte ga |

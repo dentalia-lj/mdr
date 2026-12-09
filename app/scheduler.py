@@ -609,6 +609,37 @@ def _enqueue_bc_push_drift(conn, *, batch: int, cap: int, now: dt.datetime) -> d
     return {"enqueued": enqueued, "batches": batches, "first_job_id": first_job_id}
 
 
+def _tick_ingest_bc_weekly(conn, *, enabled: bool, base_url: str, catalogue: str,
+                           now: dt.datetime) -> dict:
+    """The weekly catalogue sync from Business Central (Denis, 2026-12-09).
+
+    Enqueues the same `ingest.run` a person ran by hand from 2026-10-05: BC's
+    whole item list, read by the worker. That run finds copied and empty links
+    and unknown manufacturer codes itself; this only starts it. Once per ISO
+    week in `scheduler_run`, so it fires on the first poll after Monday 00:00
+    UTC. A switched-off poll records nothing, so switching on mid-week still
+    runs that week.
+    """
+    if not enabled:
+        return {"fired": False, "reason": "SCHEDULER_BC_INGEST_ENABLED is off"}
+    if not base_url:
+        return {"fired": False, "reason": "BC_BASE_URL is empty"}
+
+    name, period_key = "ingest.bc-weekly", period_key_isoweek(now)
+    with conn.transaction():
+        if already_ran(conn, name, period_key):
+            return {"fired": False, "period_key": period_key, "already_ran": True}
+        job_id = queue.enqueue(
+            conn, "ingest.run",
+            {"source": "bc_odata", "catalogue": catalogue,
+             "ref": f"{base_url.rstrip('/')}/allitems"},
+            dedupe_key=f"ingest.run:sched:{catalogue}:bc:{period_key}",
+            priority="delta",
+        )
+        record_run(conn, name, period_key, job_id)
+    return {"fired": True, "job_id": job_id, "period_key": period_key}
+
+
 def _tick_health_watch(conn, cfg: Config, *, now: dt.datetime) -> dict:
     """Notice that something stopped, and say so once.
 
@@ -651,6 +682,9 @@ def tick(conn, cfg: Config, now: dt.datetime) -> dict:
             lambda: _tick_eudamed_sweep_due(conn, cfg.scheduler, now=now),
         ),
         ("health-watch", lambda: _tick_health_watch(conn, cfg, now=now)),
+        ("ingest.bc-weekly", lambda: _tick_ingest_bc_weekly(
+            conn, enabled=cfg.scheduler.bc_ingest_enabled, base_url=cfg.bc.base_url,
+            catalogue=cfg.scheduler.ingest_catalogue, now=now)),
         ("bc.push-drift", lambda: _tick_bc_push_drift(
             conn, enabled=cfg.bc.write_enabled and cfg.scheduler.bc_push_drift_enabled,
             batch=BC_PUSH_BATCH,

@@ -4154,19 +4154,19 @@ tbody tr:last-child td{border-bottom:0}
 <li><a href="#glossary">Glossary</a> — every word in one place, including the codes on this screen</li>
 </ul></section>
 <section class="page" id="pages/scheduler"><h1 id="pages/scheduler--scheduler">Scheduler</h1>
-<p><strong>In one sentence:</strong> this screen shows the ten tasks the system runs on its own schedule, whether each one has run recently, whether each is still switched on, and lets you start three of them early.</p>
+<p><strong>In one sentence:</strong> this screen shows the eleven tasks the system runs on its own schedule, whether each one has run recently, whether each is still switched on, and lets you start three of them early.</p>
 <p><strong>Status:</strong> Live. Checked against the running screen on 2026-09-07.</p>
 <hr>
 <h2 id="pages/scheduler--can-i-break-anything-here">Can I break anything here?</h2>
 <p>No.</p>
 <ul>
-<li><strong>Run now</strong> exists on three of the ten rows. Pressing it starts that task early — it does not skip, cancel, or duplicate anything. If the same task is about to run on its own schedule anyway, the two collapse into one run rather than doing the work twice.</li>
+<li><strong>Run now</strong> exists on three of the eleven rows. Pressing it starts that task early — it does not skip, cancel, or duplicate anything. If the same task is about to run on its own schedule anyway, the two collapse into one run rather than doing the work twice.</li>
 <li>Pressing it does real work, so do not press it repeatedly while a run is already going. One press is enough.</li>
 <li>Nothing here can be deleted or undone. If a button gives you an error, nothing happened — try again, or ask a developer.</li>
 </ul>
 <hr>
 <h2 id="pages/scheduler--what-this-is">What this is</h2>
-<p>Ten tasks run by themselves on a schedule, without anyone clicking anything. This screen shows all ten: when each last ran, whether it is on time, whether it is still <strong>armed</strong>, and what the most recent weekly report said.</p>
+<p>Eleven tasks run by themselves on a schedule, without anyone clicking anything. This screen shows all eleven: when each last ran, whether it is on time, whether it is still <strong>armed</strong>, and what the most recent weekly report said.</p>
 <p><strong>Armed</strong> means the system still holds a live instruction to keep running that task. A task that has failed repeatedly stops, and its row will say <em>not armed</em> with a <strong>Re-arm</strong> button beside it. Pressing that is safe — it puts the task back on the schedule and does nothing else. If several rows say <em>not armed</em> at once, that is a developer's question rather than yours.</p>
 <hr>
 <h2 id="pages/scheduler--when-you-use-it">When you use it</h2>
@@ -4182,14 +4182,14 @@ tbody tr:last-child td{border-bottom:0}
 <h2 id="pages/scheduler--what-you-do">What you do</h2>
 <ol>
 <li>Click <strong>Scheduler</strong> in the <strong>Operator</strong> block at the bottom of the menu.</li>
-<li>Read the <strong>State</strong> column for each of the ten tasks — see the verdict table below.</li>
+<li>Read the <strong>State</strong> column for each of the eleven tasks — see the verdict table below.</li>
 <li>Read the <strong>Armed</strong> column. Every row should say <em>armed</em>. A row saying <em>not armed</em> has stopped and needs the <strong>Re-arm</strong> button next to it.</li>
 <li>If a row has a <strong>Run now</strong> button and you want that task done early, press it.</li>
 <li>Scroll down to <strong>Latest weekly report</strong> for the most recent summary of what is expiring and what has lapsed.</li>
 </ol>
 <hr>
 <h2 id="pages/scheduler--what-happens-then">What happens then</h2>
-<p>The ten tasks, and whether each one has a working <strong>Run now</strong> button:</p>
+<p>The eleven tasks, and whether each one has a working <strong>Run now</strong> button:</p>
 <div class="tw"><table><thead><tr>
 <th>Task</th>
 <th>What it does</th>
@@ -4245,8 +4245,13 @@ tbody tr:last-child td{border-bottom:0}
 <td>Once a day, sends the three compliance fields back to Business Central for the items whose answer has changed, oldest first. Needs two switches: the writeback itself, and a second one for this task alone, so a first bulk send could be checked before this started filling Business Central on its own. Both are on since 8 December 2026</td>
 <td>No</td>
 </tr>
+<tr>
+<td><strong>Business Central — weekly catalogue sync</strong></td>
+<td>Once a week, early on Monday, reads every item in Business Central and brings our product list up to date. An item with no link to its documents, or with another item's link (a copied card), is queued to get its own. A manufacturer code we do not know sends one alert. Off until its switch is turned on</td>
+<td>No</td>
+</tr>
 </tbody></table></div>
-<p>The seven without a button run inside the system itself — there is nothing separate to start by hand. The screen says so directly, in the small print under each of those rows. See the translation table below for exactly what it says.</p>
+<p>The eight without a button run inside the system itself — there is nothing separate to start by hand. The screen says so directly, in the small print under each of those rows. See the translation table below for exactly what it says.</p>
 <hr>
 <h2 id="pages/scheduler--what-can-go-wrong">What can go wrong</h2>
 <div class="tw"><table><thead><tr>
@@ -4318,7 +4323,7 @@ tbody tr:last-child td{border-bottom:0}
 </tr></thead><tbody>
 <tr>
 <td><strong>Cron</strong></td>
-<td>One of the ten tasks that run on their own schedule</td>
+<td>One of the eleven tasks that run on their own schedule</td>
 </tr>
 <tr>
 <td><strong>Cadence</strong></td>

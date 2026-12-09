@@ -59,6 +59,10 @@ CRONS = {
     # `cfg.alerts.webhook_url`, and this is the only cron that sends anything.
     "health-watch": lambda conn, cfg, now: scheduler._tick_health_watch(
         conn, cfg, now=now),
+    # Takes `cfg.bc` too: the address it reads from is BC's, not the scheduler's.
+    "ingest.bc-weekly": lambda conn, cfg, now: scheduler._tick_ingest_bc_weekly(
+        conn, enabled=cfg.scheduler.bc_ingest_enabled, base_url=cfg.bc.base_url,
+        catalogue=cfg.scheduler.ingest_catalogue, now=now),
     "bc.push-drift": lambda conn, cfg, now: scheduler._tick_bc_push_drift(
         conn, enabled=cfg.bc.write_enabled and cfg.scheduler.bc_push_drift_enabled,
         batch=scheduler.BC_PUSH_BATCH,
@@ -84,6 +88,7 @@ POLL_SECONDS = {
     "health-watch": 300,            # the finest poll here: it is the
                                     # one cron whose whole job is to
                                     # notice that something stopped
+    "ingest.bc-weekly": 21600,      # ISO week period, 6h poll, ledgered
     "bc.push-drift": 3600,          # day period, `scheduler_run` ledger; the
                                     # per-day dedupe key alone let it re-fire
                                     # hourly once the day's jobs finished

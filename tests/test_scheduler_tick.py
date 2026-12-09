@@ -25,6 +25,7 @@ CRONS = [
     "eudamed.sweep-due",
     "health-watch",
     "bc.push-drift",
+    "ingest.bc-weekly",
 ]
 
 #: What migration 055 SEEDED, on 2026-08-31. A migration is a historical

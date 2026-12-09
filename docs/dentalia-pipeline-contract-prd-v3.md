@@ -56,6 +56,7 @@ ingest.run → resolve.group → discover.group → fetch.url → extract.doc �
 | tag | producer | dedupe_key |
 |---|---|---|
 | ingest.run | SCHEDULER (monthly tick) | `ingest.run:sched:{catalogue}:{period_key}` |
+| ingest.run | SCHEDULER (weekly BC sync) | `ingest.run:sched:{catalogue}:bc:{iso_week}` *(added 2026-12-09; payload `source: bc_odata`, `ref` = BC base URL + `/allitems`)* |
 | ingest.run | web UI (ingest form) | `ingest.run:web:{catalogue}:{source}:{ref}` *(unified 2026-08-14, Denis's sign-off: one `ingest.run:` prefix, then an origin token, same shape as `resolve:manual:` / `discover:gate-reject:` below. The two tails stay different on purpose — the scheduler's `period_key` is what stops a monthly tick re-enqueueing the same watch-dir file on every loop once the previous job leaves active scope, and the ref-keyed web form is what dedupes a resubmitted file. They are not meant to dedupe against each other.)* |
 | resolve.group | INGEST | `resolve:{item_ref}:{mirror_rev}` |
 | resolve.group | web UI (grouping-suggestion assign) | `resolve:manual:{item_ref}:{group_id \| new}` |

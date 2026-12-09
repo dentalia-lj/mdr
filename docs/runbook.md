@@ -752,9 +752,12 @@ zero:
 
 ### Business Central: weekly sync and the first write
 
-**Weekly sync, by hand** (Denis, 2026-10-05; the cron that will replace it is
-designed in [the spec](superpowers/specs/2026-10-05-bc-weekly-sync-design.md)
-and not built). On the server, in `/srv/compliance/app`. CLI only: the `/ingest`
+**Weekly sync, by hand** (Denis, 2026-10-05). Since 2026-12-09 the
+`ingest.bc-weekly` cron runs the same items read every Monday once
+`SCHEDULER_BC_INGEST_ENABLED=true` ([spec](superpowers/specs/2026-12-09-bc-weekly-sync-cron.md));
+an unknown manufacturer code then arrives as an alert, and the fix is step 0
+below followed by `python -m app.cli regroup --manufacturer <code>`. The steps
+here stay for a run by hand. On the server, in `/srv/compliance/app`. CLI only: the `/ingest`
 form's `bc_odata` option cannot build the address and always fails
 ([limits](dev/limits.md)).
 
@@ -920,7 +923,7 @@ All config loads through [app/config.py](../app/config.py): environment variable
   Verified 2026-08-27, on the live containers rather than from the code: `/app/playbooks` **does not exist** in `dentalia-web-1` (`Dockerfile.web` copies only `app/` and `web/`), so web has no files to fall back to even by accident. The worker image *does* still carry the 38 JSON files — the seed needs them — so presence there proves nothing; it was checked by running that image with an empty tmpfs over `/app/playbooks`, where all 38 playbooks, 5 refused hosts and 5 T0 templates still resolved and `playbooks.reads_files(None)` returned `False`.
 
   `app.playbooks.reads_files(dir_path)` is the programmatic form of that question, and it is what the "playbooks directory not found" error is now gated on: that message can only appear when a directory is genuinely in use, so it no longer fires against a healthy row-backed deployment.
-- `SCHEDULER_INGEST_WATCH_DIR` (empty by default — the monthly ingest tick is a no-op until set; the live BC read is the weekly sync run by hand, § Business Central), `SCHEDULER_EXPIRY_EMAIL_ENABLED` / `SCHEDULER_FAILURE_REONBOARD_ENABLED` (both default off — gate `email.request` / `playbook.reonboard` emission until S2.4/S2.1 land). `DISCOVER_EMAIL_RUNG_ENABLED` (default off, added 2026-07-31) gates DISCOVER's email rung the same way — disabled, a known contact logs `skipped` and the group falls through to manual instead of emitting an `email.request` the no-op would swallow.
+- `SCHEDULER_INGEST_WATCH_DIR` (empty by default — the monthly ingest tick is a no-op until set; the live BC read is the weekly sync, by hand or by the `ingest.bc-weekly` cron since 2026-12-09, § Business Central), `SCHEDULER_EXPIRY_EMAIL_ENABLED` / `SCHEDULER_FAILURE_REONBOARD_ENABLED` (both default off — gate `email.request` / `playbook.reonboard` emission until S2.4/S2.1 land). `DISCOVER_EMAIL_RUNG_ENABLED` (default off, added 2026-07-31) gates DISCOVER's email rung the same way — disabled, a known contact logs `skipped` and the group falls through to manual instead of emitting an `email.request` the no-op would swallow.
   The `/scheduler` panel renders these flags, so they are declared on the **`web`** service as well as `scheduler` (docker-compose.yml). A `SCHEDULER_*` var set on only one of the two makes the panel disagree with the process it describes.
 - **EUDAMED (S2.3 stage 2).** `SCHEDULER_EUDAMED_CERTREGISTER_ENABLED` (default off) gates the monthly whole-register pull (`eudamed.certregister`, 16 calls) — an operator turns this on deliberately, not because a downstream consumer is missing. `SCHEDULER_EUDAMED_CERTREGISTER_INTERVAL_DAYS` (default `30`) and `SCHEDULER_EUDAMED_SWEEP_INTERVAL_DAYS` (default `90`) size the two cadences (certificates monthly, device sweeps quarterly, Denis 2026-08-26 — certificates carry five-year validity and drift slowly, device catalogues move slower still than the ~38 pages it costs to re-read one). There is no enable flag for marking a sweep due: the scheduler always computes `eudamed_sweep_state.due_at` when a manufacturer holds a trusted SRN and has gone stale — it never enqueues `eudamed.sweep`, which only a human release button can do (see below). **Unlike the ticks above, neither shows up on the `/scheduler` panel** — that page's tick list (`web/scheduler_view.py`) was not extended for either; the due list itself (`/manufacturers/sweep-due`) is the only UI visibility this cadence has today.
 - `UPLOAD_MAX_MB` (default `25`): size cap enforced by `POST /upload` before the file is spooled into `upload_inbox`.

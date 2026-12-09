@@ -4156,19 +4156,19 @@ tbody tr:last-child td{border-bottom:0}
 <li><a href="#glossary">Slovar</a> — vse besede na enem mestu, vključno s kodami na tem zaslonu</li>
 </ul></section>
 <section class="page" id="pages/scheduler"><h1 id="pages/scheduler--scheduler">Scheduler</h1>
-<p><strong>V enem stavku:</strong> ta stran prikazuje deset opravil, ki jih sistem izvaja po lastnem urniku, ali je vsako od njih nedavno steklo, in vam omogoča, da tri od njih zaženete predčasno.</p>
+<p><strong>V enem stavku:</strong> ta stran prikazuje enajst opravil, ki jih sistem izvaja po lastnem urniku, ali je vsako od njih nedavno steklo, in vam omogoča, da tri od njih zaženete predčasno.</p>
 <p><strong>Stanje:</strong> V živo. Preverjeno na delujoči strani 7. 9. 2026.</p>
 <hr>
 <h2 id="pages/scheduler--ali-lahko-tu-kaj-pokvarim">Ali lahko tu kaj pokvarim?</h2>
 <p>Ne.</p>
 <ul>
-<li><strong>Run now</strong> obstaja pri treh od desetih vrstic. Pritisk nanj to opravilo zažene predčasno — nič ne preskoči, prekliče ali podvoji. Če naj bi isto opravilo tako ali tako kmalu steklo po lastnem urniku, se oba zliata v en sam zagon, namesto da bi se delo opravilo dvakrat.</li>
+<li><strong>Run now</strong> obstaja pri treh od enajstih vrstic. Pritisk nanj to opravilo zažene predčasno — nič ne preskoči, prekliče ali podvoji. Če naj bi isto opravilo tako ali tako kmalu steklo po lastnem urniku, se oba zliata v en sam zagon, namesto da bi se delo opravilo dvakrat.</li>
 <li>Pritisk sproži pravo delo, zato ga med potekajočim zagonom ne pritiskajte znova in znova. En pritisk zadošča.</li>
 <li>Tu ni ničesar mogoče izbrisati ali razveljaviti. Če gumb vrne napako, se ni zgodilo nič — poskusite znova ali vprašajte razvijalca.</li>
 </ul>
 <hr>
 <h2 id="pages/scheduler--kaj-je-to">Kaj je to</h2>
-<p>Sedem opravil teče samih od sebe po urniku, ne da bi kdo kaj kliknil. Ta stran prikaže vseh deset: kdaj je vsako nazadnje steklo, ali teče pravočasno, ali je še vedno <strong>armed</strong>, in kaj je povedalo zadnje tedensko poročilo.</p>
+<p>Enajst opravil teče samih od sebe po urniku, ne da bi kdo kaj kliknil. Ta stran prikaže vseh enajst: kdaj je vsako nazadnje steklo, ali teče pravočasno, ali je še vedno <strong>armed</strong>, in kaj je povedalo zadnje tedensko poročilo.</p>
 <p><strong>Armed</strong> pomeni, da ima sistem še vedno živo navodilo, naj to opravilo izvaja naprej. Opravilo, ki je večkrat zapored spodletelo, se ustavi, in njegova vrstica bo pokazala <em>not armed</em> z gumbom <strong>Re-arm</strong> ob sebi. Pritisk nanj je varen — opravilo vrne na urnik in ne stori ničesar drugega. Če hkrati več vrstic pokaže <em>not armed</em>, je to vprašanje za razvijalca, ne za vas.</p>
 <hr>
 <h2 id="pages/scheduler--kdaj-to-uporabite">Kdaj to uporabite</h2>
@@ -4184,13 +4184,13 @@ tbody tr:last-child td{border-bottom:0}
 <h2 id="pages/scheduler--kaj-storite">Kaj storite</h2>
 <ol>
 <li>Kliknite <strong>Scheduler</strong> v bloku <strong>Operator</strong> na dnu menija.</li>
-<li>Preberite stolpec <strong>State</strong> za vsako od desetih opravil — glejte razpredelnico ocen spodaj.</li>
+<li>Preberite stolpec <strong>State</strong> za vsako od enajstih opravil — glejte razpredelnico ocen spodaj.</li>
 <li>Če ima vrstica gumb <strong>Run now</strong> in želite, da se opravilo izvede predčasno, ga pritisnite.</li>
 <li>Pomaknite se navzdol do <strong>Latest weekly report</strong> za zadnji povzetek, kaj poteka in kaj je že preteklo.</li>
 </ol>
 <hr>
 <h2 id="pages/scheduler--kaj-se-zgodi-nato">Kaj se zgodi nato</h2>
-<p>Deset opravil, in ali ima vsako od njih delujoč gumb <strong>Run now</strong>:</p>
+<p>Enajst opravil, in ali ima vsako od njih delujoč gumb <strong>Run now</strong>:</p>
 <div class="tw"><table><thead><tr>
 <th>Opravilo</th>
 <th>Kaj počne</th>
@@ -4246,8 +4246,13 @@ tbody tr:last-child td{border-bottom:0}
 <td>Enkrat na dan pošlje tri skladnostna polja nazaj v Business Central za tiste artikle, pri katerih se je odgovor spremenil, najstarejše najprej. Potrebuje dve stikali: pisanje nazaj samo in še ločeno stikalo samo za to opravilo, da se je lahko prvo skupno pošiljanje preverilo, preden je začelo samo polniti Business Central. Obe sta vklopljeni od 8. decembra 2026</td>
 <td>Ne</td>
 </tr>
+<tr>
+<td><strong>Business Central — weekly catalogue sync</strong></td>
+<td>Enkrat na teden, v ponedeljek zgodaj zjutraj, prebere vse artikle v Business Centralu in posodobi naš seznam izdelkov. Artikel brez povezave do svojih dokumentov ali s povezavo drugega artikla (kopirana kartica) gre v vrsto za svojo povezavo. Šifra proizvajalca, ki je ne poznamo, sproži eno opozorilo. Izklopljeno, dokler se ne vklopi njegovo stikalo</td>
+<td>Ne</td>
+</tr>
 </tbody></table></div>
-<p>Sedem opravil brez gumba teče znotraj sistema samega — ni ničesar ločenega, kar bi lahko zagnali ročno. Stran to pove neposredno, z drobnim tiskom pod vsako od teh vrstic. Za natančno besedilo glejte prevajalno razpredelnico spodaj.</p>
+<p>Osem opravil brez gumba teče znotraj sistema samega — ni ničesar ločenega, kar bi lahko zagnali ročno. Stran to pove neposredno, z drobnim tiskom pod vsako od teh vrstic. Za natančno besedilo glejte prevajalno razpredelnico spodaj.</p>
 <hr>
 <h2 id="pages/scheduler--kaj-lahko-gre-narobe">Kaj lahko gre narobe</h2>
 <div class="tw"><table><thead><tr>
@@ -4319,7 +4324,7 @@ tbody tr:last-child td{border-bottom:0}
 </tr></thead><tbody>
 <tr>
 <td><strong>Cron</strong></td>
-<td>Eno od desetih opravil, ki tečejo po lastnem urniku</td>
+<td>Eno od enajstih opravil, ki tečejo po lastnem urniku</td>
 </tr>
 <tr>
 <td><strong>Cadence</strong></td>

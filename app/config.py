@@ -716,6 +716,9 @@ class Scheduler:
     # until the first bulk run has been checked: with an empty ledger every item
     # is "changed" (Denis, 2026-09-24).
     bc_push_drift_enabled: bool = False
+    # `ingest.bc-weekly` (2026-12-09): the weekly catalogue sync from BC, the
+    # run a person started by hand from 2026-10-05. Also needs `bc.base_url`.
+    bc_ingest_enabled: bool = False
     # EUDAMED (Denis, 2026-08-26: "certificates monthly, device sweeps
     # quarterly"). `eudamed_certregister_enabled` gates emission of
     # `eudamed.certregister` -- default off, same footing as the flags above.
@@ -1285,6 +1288,11 @@ def load_config() -> Config:
         bc_push_drift_enabled=_bool(
             "SCHEDULER_BC_PUSH_DRIFT_ENABLED",
             _dig(t, "scheduler", "bc_push_drift_enabled"),
+            False,
+        ),
+        bc_ingest_enabled=_bool(
+            "SCHEDULER_BC_INGEST_ENABLED",
+            _dig(t, "scheduler", "bc_ingest_enabled"),
             False,
         ),
         email_poll_interval_hours=_int(

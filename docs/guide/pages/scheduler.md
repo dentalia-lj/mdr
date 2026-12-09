@@ -1,6 +1,6 @@
 # Scheduler
 
-**In one sentence:** this screen shows the ten tasks the system runs on its
+**In one sentence:** this screen shows the eleven tasks the system runs on its
 own schedule, whether each one has run recently, whether each is still switched
 on, and lets you start three of them early.
 
@@ -12,7 +12,7 @@ on, and lets you start three of them early.
 
 No.
 
-- **Run now** exists on three of the ten rows. Pressing it starts that
+- **Run now** exists on three of the eleven rows. Pressing it starts that
   task early — it does not skip, cancel, or duplicate anything. If the same
   task is about to run on its own schedule anyway, the two collapse into one
   run rather than doing the work twice.
@@ -25,8 +25,8 @@ No.
 
 ## What this is
 
-Ten tasks run by themselves on a schedule, without anyone clicking anything.
-This screen shows all ten: when each last ran, whether it is on time,
+Eleven tasks run by themselves on a schedule, without anyone clicking anything.
+This screen shows all eleven: when each last ran, whether it is on time,
 whether it is still **armed**, and what the most recent weekly report said.
 
 **Armed** means the system still holds a live instruction to keep running that
@@ -56,7 +56,7 @@ Nothing. Being logged in is enough.
 ## What you do
 
 1. Click **Scheduler** in the **Operator** block at the bottom of the menu.
-2. Read the **State** column for each of the ten tasks — see the verdict
+2. Read the **State** column for each of the eleven tasks — see the verdict
    table below.
 3. Read the **Armed** column. Every row should say *armed*. A row saying *not
    armed* has stopped and needs the **Re-arm** button next to it.
@@ -69,7 +69,7 @@ Nothing. Being logged in is enough.
 
 ## What happens then
 
-The ten tasks, and whether each one has a working **Run now** button:
+The eleven tasks, and whether each one has a working **Run now** button:
 
 | Task | What it does | **Run now** button? |
 |---|---|---|
@@ -83,8 +83,9 @@ The ten tasks, and whether each one has a working **Run now** button:
 | **EUDAMED device sweep — mark due** | Marks manufacturers as due for a device check. It never starts one: a person presses **Start the check** for each supplier, from [Manufacturers](manufacturers.md) | No |
 | **Health watch** | Sends one line to the alert channel when a service stops reporting in, the queue stops moving, or one of these tasks dies. Once per problem, with a second line when it clears | No |
 | **Business Central — re-push what drifted** | Once a day, sends the three compliance fields back to Business Central for the items whose answer has changed, oldest first. Needs two switches: the writeback itself, and a second one for this task alone, so a first bulk send could be checked before this started filling Business Central on its own. Both are on since 8 December 2026 | No |
+| **Business Central — weekly catalogue sync** | Once a week, early on Monday, reads every item in Business Central and brings our product list up to date. An item with no link to its documents, or with another item's link (a copied card), is queued to get its own. A manufacturer code we do not know sends one alert. Off until its switch is turned on | No |
 
-The seven without a button run inside the system itself — there is nothing
+The eight without a button run inside the system itself — there is nothing
 separate to start by hand. The screen says so directly, in the small print
 under each of those rows. See the translation table below for exactly what it
 says.
@@ -111,7 +112,7 @@ says.
 
 | The screen says | It means |
 |---|---|
-| **Cron** | One of the ten tasks that run on their own schedule |
+| **Cron** | One of the eleven tasks that run on their own schedule |
 | **Cadence** | How often a task is supposed to run — monthly, daily, weekly, or every so many hours |
 | **Current period** / **Last recorded** | An internal label for "this month" or "this week" — used to tell whether the task has already run for now |
 | **Ledger** (the code shown under each task's name) | An internal record name. Ignore it |
