@@ -254,6 +254,11 @@ the whole table, not only the task that just changed.
 - Why: I rebuilt November from session logs (38 h) and built invoice lines on it. Toggl already held 30.5 h, entered day by day by the same sessions. Denis caught the mismatch from the invoice lines.
 - How to apply: list Toggl entries for the period, sum by tag, draft invoice lines from those; then, if asked, compare with transcripts and show the gaps as a separate note, never in the invoice figure.
 
+## 2026-12-09 Review findings are not scope: answer the goal in its own words
+- Rule: when a review returns a list of gaps, first restate Denis's goal in one line and keep only the findings that block it. A redesign is never the answer to "sanity check this".
+- Why: the goal was "two-way sync on, every BC item has its correct URL". Two attack reviews found ten defects and I answered with a daily reconcile redesign, five decisions and 15 h. Denis: "this has gone way out of control"; his own procedure was check each URL on sync, fix it, mark for push, which the deployed code already does except for empty URLs.
+- How to apply: ask "what is the smallest change after which the goal is true?" before writing any proposal; list the other findings as optional, one line each.
+
 ## 2026-12-09 Denis deploys, never me
 - Rule: Denis alone runs a push or a deploy to the Dentalia server. "deploy" in his message means he is doing it or wants the command, never that I run it. I give the exact command and the undo, and afterwards I may run read-only checks.
 - Why: on "pushed, deploy" I sent the ssh deploy command myself. The hook blocked it and nothing ran, but he had already deployed and said "i deployed, never you".
