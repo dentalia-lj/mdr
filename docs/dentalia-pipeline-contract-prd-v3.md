@@ -122,7 +122,7 @@ ingest.run → resolve.group → discover.group → fetch.url → extract.doc �
 
 This is admitted at the **gate**, as a second comparand, and deliberately **not** at the adapter by pointing `mfr_ref_source_by_code` at `item_ref`. The adapter mechanism *replaces* rather than fills (`app/adapters/source.py`), so remapping would overwrite the supplier's real value in the registry — measured to discard 156 genuine vendor values (Straumann pack variants where `061.7312`/`061.7314` map to the base article `061.7310` that the DoC actually names) — and would make `mfr_ref`, whose contract above is "the manufacturer's article number", hold a Dentalia number instead. `mfr_ref` keeps meaning what it says; the gate simply compares against both columns and records which one matched (§9, basis `ref-item`).
 
-Both adapters must produce byte-identical downstream payloads — nothing after INGEST may know which source is live. *(One carve-out, 2026-12-08: only the BC API carries `pteWarehouseURL`, our own field read back, so only a `bc_odata` run can find a copied card and emit its `bc.push` reset. The link is never mirrored and never part of the diff, and nothing downstream reads the source: the Today card dates itself against any applied sync.)*
+Both adapters must produce byte-identical downstream payloads — nothing after INGEST may know which source is live. *(One carve-out, 2026-12-08: only the BC API carries `pteWarehouseURL`, our own field read back, so only a `bc_odata` run can find a copied card, or since 2026-12-09 an empty link, and emit its `bc.push` reset. The link is never mirrored and never part of the diff, and nothing downstream reads the source: the Today card dates itself against any applied sync.)*
 
 ## 1b. VENDOR-IMPORT
 

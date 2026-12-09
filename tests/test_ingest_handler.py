@@ -638,7 +638,6 @@ def test_a_copied_card_is_counted_flagged_and_queued_for_a_reset(conn):
     records = [
         _odata("000 BCS1 000", f"{_BASE}/item/000%20BCS1%20000?k=k"),
         _odata("000 BCR1 000", f"{_BASE}/item/000%20BCS1%20000?k=k"),
-        _odata("605275", ""),
     ]
     rep = _run_via_runner(conn, "odata", source="bc_odata", records=records,
                           cfg=_link_cfg())
@@ -664,11 +663,36 @@ def test_a_dry_run_counts_a_copied_card_and_queues_nothing(conn):
 
 
 def test_no_copied_card_queues_no_push(conn):
-    records = [_odata("000 BCS1 000", f"{_BASE}/item/000%20BCS1%20000?k=k"),
-               _odata("605275", "")]
+    records = [_odata("000 BCS1 000", f"{_BASE}/item/000%20BCS1%20000?k=k")]
     rep = _run(conn, "odata", source="bc_odata", records=records, cfg=_link_cfg())
 
     assert rep["foreign_url"] == 0
+    assert rep["missing_url"] == 0
+    assert _reset_jobs(conn) == []
+
+
+def test_an_empty_link_is_wrong_too_and_queued_without_a_flag(conn):
+    """Every BC item carries its own link (Denis, 2026-12-09). An empty one is
+    queued like a copied one, but raises no anomaly: 14,146 items had none on
+    2026-12-08, and the Today card is for copies a person should see."""
+    records = [_odata("000 BCS1 000", f"{_BASE}/item/000%20BCS1%20000?k=k"),
+               _odata("605275", "")]
+    rep = _run_via_runner(conn, "odata", source="bc_odata", records=records,
+                          cfg=_link_cfg())
+
+    assert rep["missing_url"] == 1
+    assert rep["foreign_url"] == 0
+    assert [j["payload"]["item_refs"] for j in _reset_jobs(conn)] == [["605275"]]
+    assert conn.execute(
+        "SELECT count(*) AS n FROM data_anomaly WHERE kind='bc_url_foreign'"
+    ).fetchone()["n"] == 0
+
+
+def test_without_our_link_settings_an_empty_link_is_left_alone(conn):
+    rep = _run(conn, "odata", source="bc_odata", records=[_odata("605275", "")],
+               cfg=_link_cfg(link_key=""))
+
+    assert rep["missing_url"] == 0
     assert _reset_jobs(conn) == []
 
 

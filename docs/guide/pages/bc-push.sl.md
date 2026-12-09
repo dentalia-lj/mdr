@@ -66,6 +66,12 @@ artikel, ki ga ni nihče pregledal, poslali "ne", bi sodelavec ob branju kartice
 upravičeno sklepal, da smo preverili in ničesar našli. Da takih artiklov ne
 spreminjamo, je poštenejši odgovor.
 
+Ena izjema, pri usklajevanju z Business Centralom: vsak artikel tam nosi svojo
+povezavo. Ko usklajevanje najde artikel brez povezave ali s povezavo drugega
+artikla (kopirana kartica), zapiše njegovo lastno povezavo. Če zanj nimamo
+dokumentov, gresta DoC in CE kot "ne", kar nedotaknjena kartica v Business
+Centralu tudi sicer kaže.
+
 ## Kdaj jo uporabite
 
 Redko, in ni nujno. Dnevno opravilo v ozadju samo od sebe prehodi katalog, od

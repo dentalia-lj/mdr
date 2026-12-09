@@ -830,10 +830,12 @@ docker compose exec -T worker sh -c '
 card copied from another item (2026-12-08). The apply queues one `bc.push`
 reset for them, in batches of 200; it writes each one's own link, and DoC and
 CE `false` while we hold no documents. Check those jobs' results next to the
-ingest's. **`foreign_url` above a handful: stop before applying.** Compare one
-listed item's link in BC with `WEB_PUBLIC_BASE_URL` and `WEB_BC_LINK_KEY` on the
-worker: a changed key or base makes every pushed item (6.659 on 2026-12-08)
-read as foreign. On 2026-12-08 it was 1.
+ingest's. On 2026-12-08 it was 1. `missing_url` counts items with no link at
+all (2026-12-09); they are queued the same way, with no anomaly. The first sync
+after that change queues about 14,000 (14,146 empty on 2026-12-08), 200 to a
+job. A changed `WEB_PUBLIC_BASE_URL` or `WEB_BC_LINK_KEY` makes every pushed
+item read as foreign and rewrites it with the new link; the old links stop
+working with the change anyway.
 
 The apply queues one `resolve.group` per changed item. With `DISCOVER_HOLD=true`
 those items are grouped and nobody searches for their documents yet. Judge the

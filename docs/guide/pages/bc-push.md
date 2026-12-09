@@ -69,6 +69,12 @@ yet". If we sent "no" for an article nobody has examined, a colleague reading
 the card would reasonably conclude we checked and found nothing. Leaving those
 articles alone is the honest answer.
 
+One exception, from the sync with Business Central: every item there carries
+its own link. When the sync finds an item with no link, or with another item's
+link (a copied card), it writes that item's own link. If we hold no documents
+for it, DoC and CE go as "no", which is also what an untouched card in Business
+Central already shows.
+
 ## When you use it
 
 Rarely, and you do not have to. A daily background job works through the

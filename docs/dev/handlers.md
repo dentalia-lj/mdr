@@ -52,7 +52,7 @@ Five fixed lines each: **consumes** (payload fields), **writes** (tables),
 - consumes: `source`, `ref.upload_id` (upload source only), `catalogue`, `dry_run?`; priority from `job`, not payload (`ingest.py:125`)
 - writes: `item_mirror` (`ingest.py:76-92`)
 - emits: `resolve.group` per changed item, `resolve:{item_ref}:{rev}`, suppressed when `dry_run`; never for an `NI MP` item, which is mirrored with `md_flag=FALSE` and not grouped (2026-11-06)
-- emits (2026-12-08): `bc.push` with `reset: true`, `bc.push:reset:{job_id}:{n}`, in batches of 200 (`BC_RESET_BATCH`), listing every item whose BC link (`pteWarehouseURL`, BC API only) is not its own: a card copied from another item. Counted `foreign_url`, recorded as `bc_url_foreign`; suppressed when `dry_run`. Nothing is foreign while `WEB_PUBLIC_BASE_URL` or `WEB_BC_LINK_KEY` is empty (`bc_fields.is_foreign_url`)
+- emits (2026-12-08): `bc.push` with `reset: true`, `bc.push:reset:{job_id}:{n}`, in batches of 200 (`BC_RESET_BATCH`), listing every item whose BC link (`pteWarehouseURL`, BC API only) is not its own: a card copied from another item. Counted `foreign_url`, recorded as `bc_url_foreign`; suppressed when `dry_run`. Since 2026-12-09 an empty link is wrong too: counted `missing_url`, queued in the same batches, no anomaly (thousands start empty; the Today card is for copies). Nothing is foreign while `WEB_PUBLIC_BASE_URL` or `WEB_BC_LINK_KEY` is empty (`bc_fields.is_foreign_url`)
 - fails how: generic. Bad rows are counted, not raised (`_skip`, `ingest.py:158`)
 - note: the two-phase preview/apply path reads `import_inbox` and leaves the row; only apply consumes it
 
