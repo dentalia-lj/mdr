@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<title>Business Central fields card, mockup</title>
+<style>
+:root{color-scheme:light;
+  --primary:#89c8ac;--primary-strong:#56b088;--surface:#f3f9f7;--surface-2:#e9f5f0;
+  --ink:#33312b;--muted:#464646;--border:#d8ddda;--action:#2F7A58;--action-strong:#255F45;
+  --danger:#d64545;--danger-ink:#B3261E;--amber:#ffb354;}
+*{box-sizing:border-box}
+body{margin:0;background:#fff;color:var(--ink);font:13px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.wrap{max-width:1100px;margin:0 auto;padding:24px 16px 48px}
+h1{font-size:20px;margin:0 0 6px}
+h2{font-size:15px;margin:0 0 8px}
+.intro{color:var(--muted);max-width:75ch;margin:0 0 6px}
+.cap{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap;margin:32px 0 8px}
+.cap .n{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--action);font-weight:700}
+.cap p{margin:0;color:var(--muted);flex-basis:100%}
+.frame{border:1px solid var(--border);border-radius:8px;overflow-x:auto;background:#fff}
+.frame-bar{background:var(--surface);border-bottom:1px solid var(--border);padding:6px 12px;font-size:12px;color:var(--muted)}
+.frame-in{min-width:720px;padding:14px 16px}
+.card{border:1px solid var(--border);border-radius:8px;padding:12px 14px;background:#fff}
+.today-n{font-weight:400;color:var(--muted);font-size:13px}
+table{border-collapse:collapse;width:100%}
+th{font-size:11px;text-transform:uppercase;color:var(--muted);text-align:left;font-weight:600;padding:4px 8px;border-bottom:1px solid var(--border)}
+td{padding:6px 8px;border-bottom:1px solid var(--border);vertical-align:top}
+a{color:var(--action);text-decoration:underline}
+.hint{font-size:11px;color:var(--muted);margin:6px 0 0}
+.chip{display:inline-block;border-radius:999px;padding:1px 8px;font-size:11px;font-weight:600}
+.chip.q{background:var(--surface-2);color:var(--action-strong)}
+.chip.r{background:#fdecea;color:var(--danger-ink)}
+.chip.s{background:#eef0ef;color:var(--muted)}
+.btn{display:inline-block;background:var(--action);color:#fff;border:none;border-radius:999px;padding:3px 10px;font:600 12px system-ui,sans-serif}
+.btn.ghost{background:#fff;color:var(--action);border:1px solid var(--action)}
+.mono{font-family:ui-monospace,Menlo,monospace;font-size:12px}
+.note{background:var(--surface-2);border-left:3px solid var(--primary-strong);border-radius:4px;padding:8px 12px;margin:10px 0 0;max-width:80ch}
+</style>
+<div class="wrap">
+<h1>Business Central fields: a card on Today</h1>
+<p class="intro">When the weekly sync from Business Central finds an item whose link points at another item (a copied card),
+it queues a reset: the item's own link, and DoC and CE set to "no" while we hold no documents for it.
+This card lists those items until the next sync reads the right values back from Business Central.
+It is shown only when there is something on it.</p>
+
+<div class="cap"><span class="n">Frame 1</span><h2>Today, after a sync found copied cards</h2>
+<p>One row per item. Status follows the push: queued, sent, or refused. "Send now" sends at once (the item-page push, exempt from the once-a-day rule).</p></div>
+<div class="frame"><div class="frame-bar">/ (Today)</div><div class="frame-in">
+<section class="card">
+  <h2>Business Central fields <span class="today-n">3 to correct</span></h2>
+  <p>The sync of 8 Dec found items whose Business Central link points at another item, usually a card copied from a similar article:</p>
+  <table>
+    <thead><tr><th>Item</th><th>Link in Business Central points at</th><th>BC shows</th><th>Our values</th><th>Status</th><th></th></tr></thead>
+    <tbody>
+    <tr>
+      <td><a href="#">000 BCR1 000</a><br><span class="hint">BIOREPAIR CEMENT 0,5G</span></td>
+      <td><span class="mono">000 BCS1 000</span><br><span class="hint">BIOSEAL 2G + 10 ENDO NASTAVKOV</span></td>
+      <td>DoC yes, CE no</td>
+      <td>own link, DoC no, CE no<br><span class="hint">no documents yet</span></td>
+      <td><span class="chip q">Queued for the next push</span></td>
+      <td><span class="btn">Send now</span></td>
+    </tr>
+    <tr>
+      <td><a href="#">605311</a><br><span class="hint">E.MAX PRESS LT A2</span></td>
+      <td><span class="mono">605275</span><br><span class="hint">E.MAX PRESS LT A3</span></td>
+      <td>DoC yes, CE yes</td>
+      <td>own link, DoC yes, CE yes<br><span class="hint">2 documents</span></td>
+      <td><span class="chip s">Sent 8 Dec, waits for the next sync</span></td>
+      <td></td>
+    </tr>
+    <tr>
+      <td><a href="#">110099</a><br><span class="hint">LUXATEMP STAR A1</span></td>
+      <td><span class="mono">110041</span><br><span class="hint">LUXATEMP GLAZE&amp;BOND</span></td>
+      <td>DoC yes, CE no</td>
+      <td>own link, DoC no, CE no<br><span class="hint">no documents yet</span></td>
+      <td><span class="chip r">Refused by BC (400)</span></td>
+      <td><span class="btn">Send now</span></td>
+    </tr>
+    </tbody>
+  </table>
+  <p class="hint">A row leaves this card when the next sync reads the item's own link back from Business Central.</p>
+</section>
+</div></div>
+
+<div class="cap"><span class="n">Frame 2</span><h2>The override, on the item page</h2>
+<p>For a wrong value the sync did not catch. The existing "Update Business Central" button stays where it is.
+Today it sends nothing for an item with no documents. With this change it sends the reset for such an item,
+and its confirm dialog says so. No new button.</p></div>
+<div class="frame"><div class="frame-bar">/items/000 BCR1 000, after pressing "Update Business Central"</div><div class="frame-in">
+<section class="card">
+  <p><strong>Confirm</strong></p>
+  <p>We hold no documents for BIOREPAIR CEMENT 0,5G (000 BCR1 000). Queue a Business Central update that writes
+  its own link, and DoC and CE as "no"?</p>
+  <span class="btn ghost">Cancel</span> <span class="btn">OK</span>
+</section>
+</div></div>
+
+<div class="note"><strong>Rows are illustrative.</strong> Only the first row is real: the 2026-12-08 read of all 20,806 Business Central items
+found exactly one copied card, 000 BCR1 000. Rows two and three show the other two states.</div>
+</div>

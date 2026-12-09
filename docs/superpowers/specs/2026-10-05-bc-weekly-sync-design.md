@@ -1,8 +1,8 @@
 # Weekly catalogue sync from Business Central
 
 **Date:** 2026-10-05 · **Status:** manual weekly runs ruled by Denis on
-2026-10-05, manufacturers first; the cron in § 4 is **proposed, not built**, and waits on his
-approval. · **Related:** [BC write-back design](2026-09-07-bc-writeback-design.md),
+2026-10-05, manufacturers first; the cron in § 4 is **superseded** by the much smaller
+[2026-12-09 spec](2026-12-09-bc-weekly-sync-cron.md), built that day. · **Related:** [BC write-back design](2026-09-07-bc-writeback-design.md),
 [runbook § Business Central](../../runbook.md#business-central-weekly-sync-and-the-first-write),
 [deployment § 6.4](../../dev/deployment.md#64-step-5-the-catalogue).
 
