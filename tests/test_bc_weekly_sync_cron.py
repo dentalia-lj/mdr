@@ -1,7 +1,7 @@
 """The weekly catalogue sync from Business Central, run by the queue.
 
 It enqueues exactly what a person ran by hand from 2026-10-05 on: one
-`ingest.run` reading BC's whole item list. That run finds copied and empty
+`ingest.run` reading BC's whole item list. That run finds copied
 links and unknown manufacturer codes by itself; this cron only starts it.
 """
 

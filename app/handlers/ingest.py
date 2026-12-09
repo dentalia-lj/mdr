@@ -160,15 +160,12 @@ def handle_ingest_run(conn, job: dict, cfg: Config | None = None,
     # stable even when a run never hits a given branch (e.g. no skips).
     for key in ("seen", "changed", "unchanged", "non_md", "reclassified_non_md",
                 "md_unknown", "missing_mfr_ref", "mfr_ref_prose", "skipped",
-                "foreign_url", "missing_url", "mfr_code_unknown"):
+                "foreign_url", "mfr_code_unknown"):
         r.count(key, 0)
-    # Items whose BC link is not their own: a copied card (2026-12-08), or no
-    # link at all (Denis, 2026-12-09: every BC item carries its own link). Read
-    # on every row the BC API returns, whatever its device class; the file
-    # routes carry no link and so find none.
+    # Items whose BC link is not their own: a copied card (2026-12-08). Read on
+    # every row the BC API returns, whatever its device class; the file routes
+    # carry no link and so find none.
     foreign: list[str] = []
-    # Our own link needs both settings; without them there is nothing to write.
-    link_settings = bool(cfg.web.public_base_url and cfg.web.bc_link_key)
     # Manufacturer codes with no alias a person or BC wrote (Denis, 2026-12-09).
     # RESOLVE files such an item under the bare code and writes `code -> code`
     # as `self-seed`, which is why that row does not count as known.
@@ -209,12 +206,6 @@ def handle_ingest_run(conn, job: dict, cfg: Config | None = None,
                               # What BC shows beside the link, for the Today card.
                               "doc": row.raw.get("bc_valid_doc"),
                               "ce": row.raw.get("bc_valid_ce")})
-            foreign.append(row.item_ref)
-        elif (payload.get("source") == "bc_odata" and link_settings
-              and not row.bc_warehouse_url):
-            # Counted, not flagged: thousands of items start empty, and the
-            # Today card is for copies a person should see.
-            r.count("missing_url")
             foreign.append(row.item_ref)
         if not row.name:
             _skip("missing name", row.raw)

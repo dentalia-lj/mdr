@@ -614,7 +614,7 @@ def _tick_ingest_bc_weekly(conn, *, enabled: bool, base_url: str, catalogue: str
     """The weekly catalogue sync from Business Central (Denis, 2026-12-09).
 
     Enqueues the same `ingest.run` a person ran by hand from 2026-10-05: BC's
-    whole item list, read by the worker. That run finds copied and empty links
+    whole item list, read by the worker. That run finds copied links
     and unknown manufacturer codes itself; this only starts it. Once per ISO
     week in `scheduler_run`, so it fires on the first poll after Monday 00:00
     UTC. A switched-off poll records nothing, so switching on mid-week still

@@ -267,7 +267,7 @@ def _cron_specs(sched) -> list[dict]:
         },
         {
             # 2026-12-09: the run a person started by hand every week since
-            # 2026-10-05. The sync itself finds copied and empty links and
+            # 2026-10-05. The sync itself finds copied links and
             # unknown manufacturer codes; this row only says when it starts.
             "key": "ingest.bc-weekly",
             "ledger": "ingest.bc-weekly",
@@ -284,7 +284,7 @@ def _cron_specs(sched) -> list[dict]:
                 + ("ON" if sched.bc_ingest_enabled else "OFF")
                 + " (SCHEDULER_BC_INGEST_ENABLED), and does nothing either "
                 "while BC_BASE_URL is empty. Reads every item in Business "
-                "Central; an item whose link is empty or another item's is "
+                "Central; an item holding another item's link is "
                 "queued for its own link, and an unknown manufacturer code "
                 "sends one alert"
             ),

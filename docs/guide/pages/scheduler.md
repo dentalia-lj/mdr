@@ -83,7 +83,7 @@ The eleven tasks, and whether each one has a working **Run now** button:
 | **EUDAMED device sweep — mark due** | Marks manufacturers as due for a device check. It never starts one: a person presses **Start the check** for each supplier, from [Manufacturers](manufacturers.md) | No |
 | **Health watch** | Sends one line to the alert channel when a service stops reporting in, the queue stops moving, or one of these tasks dies. Once per problem, with a second line when it clears | No |
 | **Business Central — re-push what drifted** | Once a day, sends the three compliance fields back to Business Central for the items whose answer has changed, oldest first. Needs two switches: the writeback itself, and a second one for this task alone, so a first bulk send could be checked before this started filling Business Central on its own. Both are on since 8 December 2026 | No |
-| **Business Central — weekly catalogue sync** | Once a week, early on Monday, reads every item in Business Central and brings our product list up to date. An item with no link to its documents, or with another item's link (a copied card), is queued to get its own. A manufacturer code we do not know sends one alert. Off until its switch is turned on | No |
+| **Business Central — weekly catalogue sync** | Once a week, early on Monday, reads every item in Business Central and brings our product list up to date. An item holding another item's link (a copied card) is queued to get its own; an empty link is left alone. A manufacturer code we do not know sends one alert. Off until its switch is turned on | No |
 
 The eight without a button run inside the system itself — there is nothing
 separate to start by hand. The screen says so directly, in the small print

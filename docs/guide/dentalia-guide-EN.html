@@ -4247,7 +4247,7 @@ tbody tr:last-child td{border-bottom:0}
 </tr>
 <tr>
 <td><strong>Business Central — weekly catalogue sync</strong></td>
-<td>Once a week, early on Monday, reads every item in Business Central and brings our product list up to date. An item with no link to its documents, or with another item's link (a copied card), is queued to get its own. A manufacturer code we do not know sends one alert. Off until its switch is turned on</td>
+<td>Once a week, early on Monday, reads every item in Business Central and brings our product list up to date. An item holding another item's link (a copied card) is queued to get its own; an empty link is left alone. A manufacturer code we do not know sends one alert. Off until its switch is turned on</td>
 <td>No</td>
 </tr>
 </tbody></table></div>
@@ -4400,7 +4400,6 @@ tbody tr:last-child td{border-bottom:0}
 <h2 id="pages/bc-push--articles-you-will-not-see-here">Articles you will not see here</h2>
 <p>Articles the pipeline has never processed are not listed and are never sent.</p>
 <p>A tick box has only two positions and neither of them means "we have not looked yet". If we sent "no" for an article nobody has examined, a colleague reading the card would reasonably conclude we checked and found nothing. Leaving those articles alone is the honest answer.</p>
-<p>One exception, from the sync with Business Central: every item there carries its own link. When the sync finds an item with no link, or with another item's link (a copied card), it writes that item's own link. If we hold no documents for it, DoC and CE go as "no", which is also what an untouched card in Business Central already shows.</p>
 <h2 id="pages/bc-push--when-you-use-it">When you use it</h2>
 <p>Rarely, and you do not have to. A daily background job works through the catalogue on its own, oldest first, so Business Central stays current without anyone pressing anything.</p>
 <p>Use this page when you want a specific change to arrive now — for example after approving a batch of documents that a colleague is waiting on.</p>
