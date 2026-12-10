@@ -93,12 +93,10 @@
       into.querySelectorAll("input[name=reopen]").forEach(function (i) { refused(d).add(i.value); });
     }
     // Reopen on the manufacturer Done kept, so a document without a confirmed
-    // one does not ask again (the server ignores it where one is locked). An
-    // opener that names its own (the suggestion's "Check these items") wins.
-    var mfr = btn.dataset.pickerManufacturer || (kept ? kept.value : "");
-    owners.set(d, mfr);
-    if (mfr) {
-      url += (url.indexOf("?") < 0 ? "?" : "&") + "manufacturer=" + encodeURIComponent(mfr);
+    // one does not ask again (the server ignores it where one is locked).
+    owners.set(d, kept ? kept.value : "");
+    if (kept && kept.value) {
+      url += (url.indexOf("?") < 0 ? "?" : "&") + "manufacturer=" + encodeURIComponent(kept.value);
     }
     // The last opening's body would otherwise show, tray included, until the
     // server answers: stale ticks the reviewer did not keep.

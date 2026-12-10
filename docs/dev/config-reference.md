@@ -214,7 +214,6 @@ Not to be confused with the extraction escalation threshold, which is a hardcode
 | `models.email_summary` | str | `claude-haiku-4-5` | `MODELS_EMAIL_SUMMARY` |
 | `models.vision_first` | str | `claude-haiku-5-5` | `MODELS_VISION_FIRST` |
 | `models.second_read` | str | `claude-haiku-5-5` | `MODELS_SECOND_READ` |
-| `models.suggest` | str | `claude-haiku-5-5` | `MODELS_SUGGEST` |
 
 `email_summary` is its own key so a tier swap cannot drag it along with `rank`.
 Invariant 12 caps it at the cheap tier. Both stay on `claude-haiku-4-5` after the
@@ -253,13 +252,6 @@ twentyfold (Haiku 5.5 $0.10 / $0.50 per MTok against Sonnet 5.5's $2 / $10);
 `second_read` reads 35 of 79 text documents a second time (a whole-text read)
 and every scan, and decides the agreement GATE combines into the gate fields'
 score, so a model swap there needs the eval re-run.
-
-`suggest` (2026-12-09) names the model of Suggest items on Review: one direct
-call per button press (not the Batch API), reading the PDF's first pages and the
-shortlist (`app/suggest_items.py`; `docs/decisions.md`, 2026-12-09). Its own
-key so a tier swap elsewhere does not move it unseen. Blast radius: changes what
-Suggest items reads and costs; nothing else. The spike measured about $0.03 for
-16 documents on Haiku 5.5; a Sonnet-class model costs roughly twenty times that.
 
 None of the `models.*` keys is in any compose service's `environment:` block,
 so on a deployed stack every one of them runs on its code default (see "Keys
@@ -561,25 +553,6 @@ not a scheduler key). An empty
 
 `scheduler.ingest_catalogue` defaults to `LJ`. There is one Business Central and
 one catalogue; the tag is a leftover, single-valued, and not a choice.
-
-### `suggest`: Suggest items on Review
-
-| Key | Type | Default | Env var |
-|---|---|---|---|
-| `suggest.max_pages` | int | `6` | `SUGGEST_MAX_PAGES` |
-| `suggest.max_shortlist` | int | `600` | `SUGGEST_MAX_SHORTLIST` |
-| `suggest.rare_word_max_items` | int | `40` | `SUGGEST_RARE_WORD_MAX_ITEMS` |
-
-For the `suggest.items` job (`docs/decisions.md`, 2026-12-09), which
-passes them to `app/suggest_items.py`. `max_pages` is how many of the PDF's first pages go to
-`models.suggest`; `max_shortlist` caps the catalogue rows sent with them, and
-what the cap cuts is counted on the job result; `rare_word_max_items` is how
-many item names a word of the printed maker, the file name or the text layer may
-appear in and still pull items into the shortlist. Blast radius: changes what
-Suggest items reads and costs; nothing else. More pages or rows cost more input
-tokens per press; a higher word limit lets common words fill the shortlist and
-the cap then cuts the rows the text layer found. No key is in any compose
-service's `environment:` block, so a deployed stack runs the defaults.
 
 ### `source_priority`
 

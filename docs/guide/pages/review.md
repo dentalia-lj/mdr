@@ -86,9 +86,6 @@ Three yeses: approve. Any no: reject, or ask the supplier.
    system stopped. An expired document also says *expired* and the date. If some
    of the items linked to the document belong to a different supplier than the
    group it sits in, the row says so: *+1 other manufacturer among its items*.
-   The row also says *filed under* and the supplier folder Dentalia kept the
-   file in (the panel shows it as **Filed under**); a document that came by
-   upload says *uploaded file, no folder*.
 4. Press **Open** on the row (or click anywhere on it). The row opens in two
    halves. On the left is page 1 of the PDF itself; **Open full size ↗** opens
    the whole document in a new tab. On the right is what the system read from
@@ -129,46 +126,6 @@ for any item yet* (or *It is also linked to N more items…* when some items do
 count). After you approve, each of those items waits under **Links waiting for review on
 published documents**, further down the Review screen: press **Covers this
 item** or **Does not** for each one.
-
-### When you do not know whose document it is
-
-A document with no manufacturer shows **Find manufacturer and items** under
-*Why it needs you*. Press it and the system reads the first pages of the
-document and looks for our items in it. Reading takes a few seconds, up to
-under a minute; the panel says *Reading the document* and you can open other
-documents meanwhile.
-
-The answer is one of three:
-
-- **Looks like X: n of our items.** Each item shows its number and name, the
-  words quoted from the document, and how sure the system is: *Article number
-  printed* (the document prints our number), *Named* (it names the product and
-  size) or *Described* (it describes the kind of product only). If the items
-  belong to several manufacturers, each gets its own group. *read from a scan*
-  next to a quote means the document is a scan, so the quote could not be
-  checked against its text: open the PDF and find it yourself.
-- **Nothing in our catalogue looks like it.** **Reject: not one of our items**
-  opens the usual Reject form with that reason and the note *Reading the
-  document found nothing in our catalogue.* filled in. You can change the note.
-  You still press **Reject**.
-- **We cannot tell which items.** The document names a product group, not
-  products. If it points to one manufacturer, **Choose X below** fills the
-  manufacturer choice already on the panel. Whether the document covers the
-  whole range stays your decision.
-
-Under a found answer, **Check these items** (or **Check this item**) opens the
-item picker on that manufacturer, with nothing ticked. Tick what the quotes
-support and press **Done**. A group whose manufacturer we do not hold yet
-(only a BC code) has no such button. When you press **Approve**, the manufacturer is
-recorded and the ticked items are linked. For a document filed as covering a
-manufacturer's whole range, **Change to specific items** opens *Change type*
-with *specific items* chosen; you confirm there, and the same answer is waiting
-when the row comes back.
-
-Nothing is linked until you approve. The answer is only help for your own
-check. **Read again** asks for a new reading. If it says *We could not read this
-document.* (the file is missing or will not open, or the reading came back
-unusable), press **Read again**; if it still fails, decide by hand.
 
 ### Choosing the items a document covers
 

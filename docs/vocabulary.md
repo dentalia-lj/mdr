@@ -52,7 +52,7 @@ ingest.run → resolve.group → discover.group → fetch.url → extract.doc �
 | `playbook.reonboard` | Re-derive a manufacturer playbook after repeated misses | failure monitor |
 | `report.weekly` | Build the weekly KPI report | scheduler |
 | `bc.push` | Write three compliance fields back into Business Central for a batch of items — a valid-declaration boolean, a valid-CE-certificate boolean, and the warehouse link. Sends only what changed since the last accepted write, never writes an item the pipeline has not processed, and is gated off by `bc.write_enabled` | web UI (item button, bulk apply), scheduler (drift) |
-| `suggest.items` | Read a Review document with no manufacturer and store the catalogue items it looks like it covers in `item_suggestion`. Never links anything; the answer is UI context only. Emits nothing | web Review panel (Find manufacturer and items button) |
+| `suggest.items` | Retired 2026-12-10. The value stays in the enum (migration 075; Postgres cannot drop an enum value), nothing enqueues it and no handler serves it | nothing |
 | `scheduler.tick` | One perpetual, self-deferring job per cron: runs that cron's tick, then `queue.defer`s itself. Never completes, so it never frees its dedupe key. `run_after` is a poll interval, not a fire time -- `scheduler_run` stays the sole authority on whether a period has fired | itself (seeded by migration 055, re-armed by the worker on start) |
 
 The tag list is a **closed enum** (`job_type`). A new tag is a PRD change plus a

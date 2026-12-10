@@ -245,7 +245,7 @@ class Storage:
 @dataclass(frozen=True)
 class Models:
     """models.t1 / models.t2 / models.rank / models.email_summary /
-    models.vision_first / models.second_read / models.suggest"""
+    models.vision_first / models.second_read"""
 
     # Haiku 5.5 since 2026-10-12 (extraction-ladder ruling 1, plan Task 4): the
     # T1 read and the text doc-class call. Measured on the eval set in place of
@@ -269,26 +269,6 @@ class Models:
     # also confirm the gate fields GATE combines two agreeing reads on.
     vision_first: str = "claude-haiku-5-5"
     second_read: str = "claude-haiku-5-5"
-    # Suggest items on Review (docs/decisions.md, 2026-12-09): one direct call per
-    # button press, candidate ranking over catalogue items (invariant 12). Its
-    # own key so a tier swap elsewhere does not move it unseen.
-    suggest: str = "claude-haiku-5-5"
-
-
-@dataclass(frozen=True)
-class Suggest:
-    """Suggest items on Review (docs/decisions.md, 2026-12-09). For the
-    `suggest.items` job only, through `app/suggest_items.py`.
-
-    `max_pages`: the PDF's first pages sent to the model (6 in the spike).
-    `max_shortlist`: the shortlist rows sent; what the cap cuts is counted on
-    the job result. `rare_word_max_items`: a word of the printed maker, the file
-    name or the text layer pulls items in only when at most this many item
-    names carry it."""
-
-    max_pages: int = 6
-    max_shortlist: int = 600
-    rare_word_max_items: int = 40
 
 
 @dataclass(frozen=True)
@@ -784,7 +764,6 @@ class Config:
     connection: Connection
     web: Web
     scheduler: Scheduler
-    suggest: Suggest = field(default_factory=Suggest)
     # Per-manufacturer source-priority list (PRD §11, data-driven). Placeholder
     # until playbooks land (Phase 2); loaded from TOML `[source_priority]`.
     # Shape: {canonical_manufacturer: [source_tag, ...]}.
@@ -979,24 +958,6 @@ def load_config() -> Config:
         second_read=_str(
             "MODELS_SECOND_READ", _dig(t, "models", "second_read"),
             Models.second_read,
-        ),
-        suggest=_str(
-            "MODELS_SUGGEST", _dig(t, "models", "suggest"), Models.suggest,
-        ),
-    )
-
-    suggest = Suggest(
-        max_pages=_int(
-            "SUGGEST_MAX_PAGES", _dig(t, "suggest", "max_pages"),
-            Suggest.max_pages,
-        ),
-        max_shortlist=_int(
-            "SUGGEST_MAX_SHORTLIST", _dig(t, "suggest", "max_shortlist"),
-            Suggest.max_shortlist,
-        ),
-        rare_word_max_items=_int(
-            "SUGGEST_RARE_WORD_MAX_ITEMS", _dig(t, "suggest", "rare_word_max_items"),
-            Suggest.rare_word_max_items,
         ),
     )
 
@@ -1384,7 +1345,6 @@ def load_config() -> Config:
         connection=connection,
         web=web,
         scheduler=scheduler,
-        suggest=suggest,
         source_priority=source_priority,
     )
 

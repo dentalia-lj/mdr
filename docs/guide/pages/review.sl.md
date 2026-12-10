@@ -86,10 +86,7 @@ Trikrat da: odobrite. Kakršenkoli ne: zavrnite ali vprašajte dobavitelja.
    ustavil. Pri dokumentu, ki mu je veljavnost potekla, piše še *expired* in
    datum. Če nekateri artikli, povezani z dokumentom, pripadajo drugemu
    dobavitelju, kot je skupina, v kateri je dokument, vrstica to pove:
-   *+1 other manufacturer among its items*. Vrstica pove tudi *filed under*
-   in mapo dobavitelja, v kateri jo je hranil Dentalia (plošča jo pokaže kot
-   **Filed under**); dokument, ki je prišel z nalaganjem, ima
-   *uploaded file, no folder*.
+   *+1 other manufacturer among its items*.
 4. V vrstici pritisnite **Open** (ali kliknite kjerkoli nanjo). Vrstica se
    odpre v dveh polovicah. Levo je prva stran samega PDF-ja; **Open full size
    ↗** odpre cel dokument v novem zavihku. Desno je tisto, kar je sistem
@@ -128,45 +125,6 @@ yet* (ali *It is also linked to N more items…*, kadar nekateri artikli štejej
 Po odobritvi vsak od teh artiklov čaka pod **Links waiting for review on published
 documents**, niže na zaslonu Review: za vsakega pritisnite **Covers this item**
 ali **Does not**.
-
-### Kadar ne veste, čigav je dokument
-
-Dokument brez proizvajalca ima pod *Why it needs you* gumb **Find manufacturer
-and items**. Pritisnite ga: sistem prebere prve strani dokumenta in v njem išče
-naše artikle. Branje traja nekaj sekund, največ okoli minute; plošča pravi
-*Reading the document*, vmes pa lahko odprete druge dokumente.
-
-Odgovor je eden od treh:
-
-- **Looks like X: n of our items.** Vsak artikel pokaže številko in ime,
-  navedek iz dokumenta ter oceno zanesljivosti: *Article number printed*
-  (dokument natisne našo številko), *Named* (poimenuje izdelek in velikost) ali
-  *Described* (opiše le vrsto izdelka). Če artikli pripadajo več
-  proizvajalcem, ima vsak svojo skupino. *read from a scan* ob navedku pomeni,
-  da je dokument skeniran, zato navedka ni bilo mogoče preveriti v njegovem
-  besedilu: odprite PDF in ga poiščite sami.
-- **Nothing in our catalogue looks like it.** **Reject: not one of our items**
-  odpre običajni obrazec Reject s tem razlogom in že vpisano opombo *Reading
-  the document found nothing in our catalogue.* Opombo lahko spremenite.
-  **Reject** še vedno pritisnete sami.
-- **We cannot tell which items.** Dokument navaja skupino izdelkov, ne
-  izdelkov. Če kaže na enega proizvajalca, **Choose X below** izpolni izbiro
-  proizvajalca, ki je že na plošči. Ali dokument pokriva celoten program,
-  ostane vaša odločitev.
-
-Pod najdenim odgovorom **Check these items** (ali **Check this item**) odpre
-izbirnik artiklov pri tem proizvajalcu, z nič označenega. Označite, kar
-navedki podpirajo, in pritisnite **Done**. Skupina, katere proizvajalca še
-nimamo (le šifra BC), tega gumba nima. Ko pritisnete **Approve**, se
-zabeleži proizvajalec in označeni artikli se povežejo. Pri dokumentu, vloženem
-kot pokrivajočem celoten program proizvajalca, **Change to specific items**
-odpre *Change type* z izbrano možnostjo *specific items*; tam potrdite, ko pa
-se vrstica vrne, odgovor čaka naprej.
-
-Dokler ne odobrite, ni povezano nič. Odgovor je le pomoč pri vašem preverjanju.
-**Read again** zahteva novo branje. Če piše *We could not read this document.*
-(datoteke ni, se ne odpre ali je branje vrnilo neuporaben odgovor), pritisnite
-**Read again**; če spet ne uspe, odločite sami.
 
 ### Izbira artiklov, ki jih dokument pokriva
 
