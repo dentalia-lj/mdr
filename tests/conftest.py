@@ -268,6 +268,8 @@ _RESET_TABLES = (
     # EXISTING table moves it in this list exactly as a new table would add to
     # it, which is the case CLAUDE.md's "new leaf table" warning does not name.
     "manufacturer_srn",
+    # `item_suggestion` (076): FK to `document`, so it precedes it.
+    "item_suggestion",
     "document",
     "eudamed_certificate", "eudamed_mirror",
     # `eudamed_sweep_state` carries an FK to `manufacturer` (task 9), so it

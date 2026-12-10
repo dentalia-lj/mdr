@@ -101,6 +101,7 @@
           {%- if d.title_from_document %} <span class="hint-inline">(as printed on the document)</span>{% endif %}
           {%- if d.title_extra %} <span class="hint-inline">+{{ d.title_extra }} other manufacturer{{ '' if d.title_extra == 1 else 's' }} among its items</span>{% endif %}</span>
         <span class="c-sub">{{ d.subline }}
+          {{- " · " if d.subline }}{% if d.folders %}filed under <b>{{ d.folders | join(", ") }}</b>{% else %}uploaded file, no folder{% endif %}
           {%- if d.validity_to and d.validity_to < today %} <span class="badge badge-rejected">expired {{ d.validity_to | day }}</span>{% endif %}</span>
         <span class="row-reason">{{ d.reason }}</span>
         <span class="c-open">Open</span>

@@ -54,9 +54,12 @@ CREATE TYPE job_type AS ENUM (
   'upload.ingest',     -- web /upload hand-off (migration 014, manual precursor to email.poll)
   'vendor.import',     -- web /import vendor section (migration 041, BC vendor upload slice B):
                        -- Proizvajalci.xlsx -> vendor_master. Emits nothing.
-  'bc.push'            -- write three compliance fields back into Business Central
+  'bc.push',           -- write three compliance fields back into Business Central
                        -- (migration 062). Not a pipeline stage: consumes no stage's
                        -- output, emits nothing, writes only bc_push_log.
+  'suggest.items'      -- Review panel button (migration 075, 2026-12-09): read a
+                       -- document with no manufacturer, store suggested items in
+                       -- item_suggestion. Emits nothing, never links.
 );
 
 CREATE TYPE job_status   AS ENUM ('pending','running','done','failed','dead');
@@ -1066,6 +1069,33 @@ is invisible here by design.
 `dentalia_api` holds **SELECT only** on `bc_push_log` — the bulk preview reads
 it, and the write is a worker's.
 
+## 6d. Item suggestions on Review (2026-12-09, migrations 075-076)
+
+```sql
+CREATE TABLE item_suggestion (
+  id             bigserial PRIMARY KEY,
+  doc_id         bigint      NOT NULL REFERENCES document(doc_id),
+  job_id         bigint,                 -- soft ref, no FK (invariant 10 style)
+  asked_by       text        NOT NULL,
+  asked_at       timestamptz NOT NULL DEFAULT now(),
+  model_id       text        NOT NULL,
+  outcome        text        NOT NULL
+    CHECK (outcome IN ('found','none','cannot-tell','unreadable')),
+  covers         text,                   -- one line: what the document covers
+  items          jsonb       NOT NULL DEFAULT '[]',  -- [{item_ref, manufacturer, basis, quote, checked}]
+  shortlist_size int         NOT NULL,
+  dropped        jsonb       NOT NULL DEFAULT '{}',  -- check drops by reason
+  usage          jsonb                   -- tokens and cost_usd
+);
+CREATE INDEX item_suggestion_doc_idx ON item_suggestion (doc_id, id DESC);
+```
+
+Written by `suggest.items` only, one row per run; the Review panel shows the
+newest per document. Regenerable, not registry: losing it loses no work, the
+button reads again. A suggestion is UI context only (invariant 12): never
+evidence, never a link, never a GATE or VALIDATE input. `dentalia_api` holds
+**SELECT only**.
+
 ## 7. Tag → table access matrix
 
 | queue tag | reads | writes |
@@ -1095,6 +1125,7 @@ it, and the write is a worker's.
 | WORKER loop (a process, not a tag, added 2026-08-27) | service_heartbeat (`cli healthcheck`, each container's own HEALTHCHECK; the web header strip reads it too) | **service_heartbeat** (035) — written by `app/heartbeat.py`'s `beat`/`clear` from the worker loop (`app/workers/runner.py:216,230`), on a schedule rather than on a job. It has no row above because **no tag writes it**: it is liveness, not pipeline state, and a matrix keyed by job tag cannot express it. *Corrected 2026-09-07: this row also named a scheduler loop, which was deleted 2026-09-02 — the worker is the only heartbeat writer now.* |
 | bc.push | item_document + document + document_effective_expiry + eudamed_certificate (the holdings the rule reads), bc_push_log (the last accepted value per field) | **bc_push_log** only, plus the PATCH to Business Central's own `dataitems` — which is outside this database entirely. No registry table, so invariant 1 is untouched |
 | WEB `/bc-push` + `/items/{ref}/bc-push` (producer, not a handler, added 2026-09-07) | item_mirror, bc_push_log (SELECT — the preview is a live query, never a stored plan) | job (enqueue `bc.push` only) |
+| suggest.items (2026-12-09) | document, archive files, fetch_log (import folders), manufacturer_bc_code + manufacturer (folder mapping), evidence (printed manufacturer), item_mirror + manufacturer_alias (shortlist) | **item_suggestion** only. No registry table, so invariant 1 is untouched |
 | SCHEDULER `health-watch` cron (2026-09-07) | service_heartbeat, job (movement, `max(claimed_at)`), scheduler_run, alert_state | **alert_state** (064) — and an HTTP POST to `alerts.webhook_url`, which is outside this database too |
 | any handler (019) | — | job (via `queue.finish`'s `result` column), data_anomaly (any handler may write it -- Invariant 1 covers only document/item_document/evidence) |
 

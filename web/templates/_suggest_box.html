@@ -1,0 +1,122 @@
+{# Suggest items on the Review panel, the Find manufacturer and items box
+   (docs/decisions.md, 2026-12-09). Rendered inside the panel under "Why it needs you",
+   and alone by GET and POST /staging/{id}/suggest (`_suggest_box` in
+   web/app.py decides the state).
+
+   Every control here is a bare button, never a form and never inside one:
+   the panel's date guard (base.html) stops a request from a form in the
+   panel while a corrected date is invalid, and Suggest must not wait on
+   that. Every request swaps the box itself, reached as `closest
+   .suggest-box`, never an id built from a value (tests/test_htmx_targets.py).
+
+   The shortcut buttons (`data-suggest-reject`, `data-suggest-mfr`,
+   `data-suggest-retype`) are for a script that only fills the panel's
+   existing forms in the browser; the openers (`data-picker-open`) open the item picker
+   the panel already has. Nothing here submits a decision, and the box holds
+   no `.reject-form`: "Reject..." opens the first one in the panel. #}
+{% set s = suggest %}
+{% macro ask(label, cls="btn-secondary") -%}
+<button type="button" class="{{ cls }}" hx-post="{{ suggest.url }}"
+        hx-target="closest .suggest-box" hx-swap="outerHTML">{{ label }}</button>
+{%- endmacro %}
+{% if s.state == "reading" %}
+<div class="suggest-box" hx-get="{{ s.url }}" hx-trigger="every 2s"
+     hx-target="closest .suggest-box" hx-swap="outerHTML">
+  <p class="suggest-reading"><span class="suggest-spin" aria-hidden="true"></span>Reading the document. This usually takes under a minute. You can open other documents meanwhile.</p>
+</div>
+{% elif s.state == "dead" %}
+<div class="suggest-box">
+  <p class="suggest-line"><strong>We could not read this document.</strong> {{ ask("Read again") }}</p>
+</div>
+{% elif s.state == "refused" %}
+<div class="suggest-box">
+  <p class="result error">This is only for a document on Review that has no manufacturer yet. Nothing was read.</p>
+</div>
+{% elif s.state == "gone" %}
+<div class="suggest-box">
+  <p class="hint">This document is no longer on Review without a manufacturer, so there is nothing to suggest.</p>
+</div>
+{% elif s.state == "answer" %}
+{% set a = s.suggestion %}
+<div class="suggest-box suggest-answer">
+  {% if a.outcome == "unreadable" %}
+  {# A model answer we could not use, or a permanent failure (archive file
+     missing, PDF that will not open, request refused) stored with a fixed
+     covers line, which is not shown. #}
+  <p class="suggest-outcome"><strong>We could not read this document.</strong> Read again to try once more.</p>
+  {% else %}
+  <h3>What this document covers</h3>
+  {% if a.covers %}<p class="suggest-covers">{{ a.covers }}</p>{% endif %}
+  {% if a.outcome == "found" %}
+  <p class="suggest-outcome"><strong>{% if s.manufacturers %}Looks like {{ s.manufacturers }}: {{ s.count }} of our items{% else %}{{ s.count }} of our items, manufacturer not known{% endif %}</strong></p>
+  {% elif a.outcome == "none" %}
+  <p class="suggest-outcome"><strong>Nothing in our catalogue looks like it.</strong></p>
+  {% else %}
+  <p class="suggest-outcome"><strong>We cannot tell which items.</strong> The document names a product group, not products.</p>
+  {% endif %}
+
+  {% for manufacturer, picks in s.groups %}
+  <div class="suggest-group">
+    <p class="suggest-group-h"><strong>{{ manufacturer or "Manufacturer not known" }}</strong>
+      <span class="hint">{{ picks | length }} item{{ "" if picks | length == 1 else "s" }}</span></p>
+    {# Stacked, one item per entry: the panel's middle column is about 330px
+       wide, too narrow for four columns, and the quote and how sure are the
+       evidence the box exists for. #}
+    <ul class="suggest-items">
+      {% for p in picks %}
+      <li class="suggest-item">
+        <p class="suggest-item-h"><span class="ref">{{ p.item_ref }}</span> {{ p.name or "" }}</p>
+        <p class="suggest-item-ev"><span class="pill suggest-basis-{{ p.basis }}">{{ p.basis_words }}</span>
+          <q>{{ p.quote }}</q>{% if not p.checked %} <span class="hint">read from a scan</span>{% endif %}</p>
+      </li>
+      {% endfor %}
+    </ul>
+    {% if a.outcome == "found" and not s.whole_range and manufacturer in s.openable %}
+    <div class="suggest-acts">
+      <button type="button" data-picker-open="picker-{{ s.doc_id }}"
+              data-picker-url="/picker/{{ s.doc_id }}?suggested=1"
+              data-picker-manufacturer="{{ manufacturer }}">
+        {{- "Check this item" if picks | length == 1 else "Check these " ~ (picks | length) ~ " items" }}</button>
+    </div>
+    {% endif %}
+  </div>
+  {% endfor %}
+
+  {% if s.groups %}
+  <p class="hint">How sure: <span class="pill suggest-basis-printed-number">Article number printed</span> the document prints our number ·
+    <span class="pill suggest-basis-named">Named</span> it names the product and size ·
+    <span class="pill suggest-basis-described">Described</span> it describes the kind of product only.</p>
+  {% endif %}
+
+  {% if a.outcome == "found" and s.whole_range %}
+  <div class="suggest-acts">
+    <button type="button" data-suggest-retype>Change to specific items</button>
+    <span class="hint">This document is filed as covering a manufacturer's whole range. This opens Change type with
+      "What it covers: specific items" chosen; you confirm there as today. When the row comes back, the same answer
+      is waiting and Check these items opens the picker.</span>
+  </div>
+  {% elif a.outcome == "none" %}
+  <div class="suggest-acts">
+    <button type="button" class="btn-reject" data-suggest-reject>Reject: not one of our items</button>
+  </div>
+  <p class="hint">Opens the usual Reject form with "Not one of our items" chosen and the note
+    "Reading the document found nothing in our catalogue." filled in. You can change the note. You still press Reject.</p>
+  {% elif a.outcome == "cannot-tell" and s.choose_manufacturer %}
+  <div class="suggest-acts">
+    <button type="button" class="btn-secondary" data-suggest-mfr="{{ s.choose_manufacturer }}">Choose {{ s.choose_manufacturer }} below</button>
+  </div>
+  <p class="hint">"Choose {{ s.choose_manufacturer }} below" only fills the manufacturer choice already on the panel.
+    Whether it covers the whole range stays your call.</p>
+  {% endif %}
+  {% endif %}
+
+  <p class="hint suggest-foot">Asked by {{ a.asked_by }}, {{ s.asked_when }} · suggestions only, nothing is linked · {{ ask("Read again", "linkbtn") }}</p>
+</div>
+{% else %}
+<div class="suggest-box">
+  <div class="suggest-line">
+    {{ ask("Find manufacturer and items") }}
+    <span class="hint">Not sure whose document this is? We read it and look for our items in it. Nothing is linked.</span>
+  </div>
+</div>
+{% endif %}

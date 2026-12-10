@@ -88,6 +88,7 @@ import re
 from datetime import date, datetime, timezone
 from urllib.parse import unquote, urlsplit
 from urllib.request import url2pathname
+from zoneinfo import ZoneInfo
 
 from fastapi import (
     Depends,
@@ -119,9 +120,10 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 # footing on which this module already imports `app.queue` and `web/registry.py`
 # imports `app.playbooks`. It is emphatically not `app.handlers` — the review
 # UI resolves a name to offer a choice; only GATE acts on the choice.
-from app import (db, heartbeat, item_picks, manufacturers, playbooks, queue, retype,
-                 subcontractors, unmatched_names)
+from app import (db, heartbeat, item_picks, item_suggestions, manufacturers, playbooks, queue,
+                 retype, subcontractors, unmatched_names)
 from app.currency import DOC_STATUS_FOR_ITEM
+from app.import_folders import folders_for_docs
 # Export file types /import accepts. Mirrors the adapter's own set exactly, so
 # the form can never reject a file the worker would have read.
 # Imported as a symbol, not as `app.coverage`: this module already defines a
@@ -175,6 +177,7 @@ JOB_TYPES = [
     "report.weekly",
     "scheduler.tick",
     "bc.push",
+    "suggest.items",
 ]
 PRIORITIES = ["interactive", "delta", "sweep"]
 SOURCES = ["csv", "bc_odata"]
@@ -269,6 +272,7 @@ STAGE_BY_TYPE = {
     "report.weekly": "SCHEDULER",
     "scheduler.tick": "SCHEDULER",
     "bc.push": "BC-PUSH",
+    "suggest.items": "SUGGEST",
 }
 DEFAULT_JOB_LIST_LIMIT = 50
 # Cap the /emails processed-list render (S2.4). The mailbox poll is low-volume,
@@ -1293,9 +1297,12 @@ def _staged_docs_page(
         """,
         params + (size, max(page, 0) * size),
     ).fetchall()
+    # One lookup for the whole page, never one per row.
+    folders = folders_for_docs(conn, [r["doc_id"] for r in rows])
     for r in rows:
         _decorate_review_row(r)
         _decorate_review_title(r)
+        r["folders"] = folders.get(r["doc_id"], [])
     return rows, total
 
 
@@ -1834,6 +1841,7 @@ def _staged_doc_detail(conn, doc_id: int) -> dict | None:
     row["regulation_words"] = REGULATION_WORDS.get(doc["regulation"] or "",
                                                    doc["regulation"] or "Not stated")
     _decorate_review_row(row)
+    row["folders"] = folders_for_docs(conn, [doc_id]).get(doc_id, [])
     row["subcontractor_reason"] = _subcontractor_reason(
         conn, row["printed_manufacturer"], doc["canonical_manufacturer"],
         doc["coverage_scope"] == "manufacturer")
@@ -1917,6 +1925,94 @@ def _staged_doc_detail(conn, doc_id: int) -> dict | None:
         row["mfr_options"] = options
         row["mfr_suggestion"] = suggestion
     return row
+
+
+#: Times on Review read in the office's clock, as on Upload (`web/uploads.py`).
+_LOCAL = ZoneInfo("Europe/Ljubljana")
+#: Suggest items: the words for how an item matched.
+SUGGEST_BASIS_WORDS = {
+    "printed-number": "Article number printed",
+    "named": "Named",
+    "described": "Described",
+}
+_SUGGEST_ACTIVE = ("pending", "running", "failed")
+
+
+def _or_list(names: list[str]) -> str:
+    """"A", "A or B", "A, B or C": the manufacturers an answer names."""
+    if len(names) <= 1:
+        return "".join(names)
+    return f"{', '.join(names[:-1])} or {names[-1]}"
+
+
+def _suggest_box(conn, doc_id: int, row: dict | None = None) -> dict:
+    """What the Suggest items box shows for one document (docs/decisions.md,
+    2026-12-09). `state` is one of:
+
+    * `gone`: not on Review without a manufacturer (any longer); the panel
+      draws no box, and a polling box stops;
+    * `reading`: a `suggest.items` job is pending, running or failed and
+      awaiting the queue's retry, so not finished;
+    * `dead`: the newest job died after the newest answer was written;
+    * `answer`: the newest `item_suggestion` row;
+    * `button`: never read.
+
+    `row` is the panel's `_staged_doc_detail`, when the caller has it; the
+    answer reads it for the document's scope and the manufacturer select."""
+    doc = conn.execute(
+        "SELECT status, canonical_manufacturer, coverage_scope FROM document WHERE doc_id=%s",
+        (doc_id,),
+    ).fetchone()
+    box = {"doc_id": doc_id, "url": f"/staging/{doc_id}/suggest"}
+    if doc is None or doc["status"] != "staged" or doc["canonical_manufacturer"]:
+        return {**box, "state": "gone"}
+    job = item_suggestions.latest_job(conn, doc_id)
+    latest = item_suggestions.latest_suggestion(conn, doc_id)
+    if job and job["status"] in _SUGGEST_ACTIVE:
+        return {**box, "state": "reading"}
+    if job and job["status"] == "dead" and item_suggestions.newer_than(job, latest):
+        return {**box, "state": "dead"}
+    if latest is None:
+        return {**box, "state": "button"}
+
+    if row is None:
+        row = _staged_doc_detail(conn, doc_id) or {}
+    picks = list(latest["items"] or [])
+    names = {r["item_ref"]: r["name"] for r in conn.execute(
+        "SELECT item_ref, name FROM item_mirror WHERE item_ref = ANY(%s)",
+        ([p.get("item_ref") for p in picks],)).fetchall()}
+    groups: dict[str, list[dict]] = {}
+    for p in picks:
+        groups.setdefault(p.get("manufacturer") or "", []).append({
+            **p, "name": names.get(p.get("item_ref")),
+            "basis_words": SUGGEST_BASIS_WORDS.get(p.get("basis"), p.get("basis")),
+        })
+    # "Choose X below" sets the panel's manufacturer select, which exists only
+    # where `_staging_doc_detail.html` draws it: a whole-range document with no
+    # confirmed manufacturer. Offered when the items name exactly one
+    # manufacturer and the select offers it.
+    has_select = bool(row.get("is_mfr_binding") and not row.get("manufacturer_confirmed"))
+    options = {o["canonical_name"] for o in row.get("mfr_options") or []}
+    named = [m for m in groups if m]
+    choose = named[0] if has_select and len(named) == 1 and named[0] in options else None
+    # "Check these N items" opens the picker on the group's manufacturer, which
+    # it accepts only from `_picker_mfr_options` (`_picker_manufacturer`); a
+    # bare BC code or a name nothing holds would open it on a choice instead.
+    openable = ({o["canonical_name"] for o in _picker_mfr_options(conn)} & set(named)
+                if latest["outcome"] == "found" and doc["coverage_scope"] != "manufacturer"
+                else set())
+    asked = latest["asked_at"].astimezone(_LOCAL)
+    ordered = sorted(groups.items())
+    return {**box, "state": "answer", "suggestion": latest,
+            "groups": ordered, "count": len(picks),
+            # The headline leads with the manufacturer (Denis, 2026-12-10):
+            # which one a document belongs to is what Review lacks. In the
+            # order the groups render.
+            "manufacturers": _or_list([m for m, _ in ordered if m]),
+            "whole_range": doc["coverage_scope"] == "manufacturer",
+            "choose_manufacturer": choose,
+            "openable": openable,
+            "asked_when": f"{words.day_text(asked)} {asked:%H:%M}"}
 
 
 def _staged_links_on_production(
@@ -5514,6 +5610,7 @@ def create_app(web_cfg: Web | None = None) -> FastAPI:
         — fetched when the reviewer expands its row."""
         with _conn() as conn:
             row = _staged_doc_detail(conn, doc_id)
+            suggest = _suggest_box(conn, doc_id, row) if row is not None else None
         if row is None:
             return templates.TemplateResponse(
                 request, "_result.html",
@@ -5530,9 +5627,43 @@ def create_app(web_cfg: Web | None = None) -> FastAPI:
              "type_choices": TYPE_CHOICES, "regulation_choices": REGULATION_CHOICES,
              "scope_choices": SCOPE_CHOICES, "default_scope": RETYPE_DEFAULT_SCOPE,
              "reject_reasons": REJECT_REASONS, "reject_note_max": REJECT_NOTE_MAX,
-             "items_shown": REVIEW_ITEMS_SHOWN, "picked": None,
+             "items_shown": REVIEW_ITEMS_SHOWN, "picked": None, "suggest": suggest,
              "today": datetime.now(timezone.utc).date()},
         )
+
+    @app.get("/staging/{doc_id:int}/suggest", response_class=HTMLResponse)
+    def staging_suggest_box(request: Request, doc_id: int):
+        """The Suggest items box as it stands: the
+        button, "Reading the document" (which polls this route every 2 s), the
+        answer, or "We could not read this document". Reads only."""
+        with _conn() as conn:
+            box = _suggest_box(conn, doc_id)
+        return templates.TemplateResponse(request, "_suggest_box.html",
+                                          {"request": request, "suggest": box})
+
+    @app.post("/staging/{doc_id:int}/suggest", response_class=HTMLResponse)
+    def staging_suggest(request: Request, doc_id: int):
+        """Suggest items, and Read again. Producer
+        only: enqueues one `suggest.items` job and answers with the box. The
+        web never calls a model. Dedupe holds while a reading is active, so a
+        second press (or a second tab) reads once; a finished one allows the
+        next. Reads no form field: it is a bare `hx-post` button, outside the
+        panel's forms and their date guard."""
+        with _conn() as conn:
+            box = _suggest_box(conn, doc_id)
+            if box["state"] == "gone":
+                return templates.TemplateResponse(
+                    request, "_suggest_box.html",
+                    {"request": request, "suggest": {**box, "state": "refused"}},
+                    status_code=422)
+            asked_by = _authenticated_user(request) or DEFAULT_DECIDED_BY
+            queue.enqueue(conn, item_suggestions.JOB_TYPE,
+                          {"doc_id": doc_id, "asked_by": asked_by},
+                          item_suggestions.dedupe_key(doc_id), priority="interactive")
+            conn.commit()
+            box = _suggest_box(conn, doc_id)
+        return templates.TemplateResponse(request, "_suggest_box.html",
+                                          {"request": request, "suggest": box})
 
     def _picker_ctx(request, doc, manufacturer, locked) -> dict:
         from urllib.parse import quote
@@ -5545,9 +5676,23 @@ def create_app(web_cfg: Web | None = None) -> FastAPI:
             "compare_words": PICKER_COMPARE_WORDS,
         }
 
+    def _picker_suggested(conn, doc, mfr) -> list[tuple[dict, object]]:
+        """The latest reading's items for `mfr` that the catalogue still has,
+        as (suggestion, decorated row) in item order. Empty unless the reading
+        found items."""
+        latest = item_suggestions.latest_suggestion(conn, doc["doc_id"])
+        if not latest or latest["outcome"] != "found":
+            return []
+        picks = {p["item_ref"]: p for p in latest["items"] or []
+                 if p.get("manufacturer") == mfr and p.get("item_ref")}
+        rows = {r.item_ref: r for r in item_picker.selected(conn, doc, mfr, list(picks))}
+        return [({**picks[ref], "basis_words": SUGGEST_BASIS_WORDS.get(
+                     picks[ref].get("basis"), picks[ref].get("basis"))}, rows[ref])
+                for ref in sorted(rows)]
+
     @app.get("/picker/{doc_id:int}", response_class=HTMLResponse)
     def picker_open(request: Request, doc_id: int, manufacturer: str = "",
-                    choose: bool = False):
+                    choose: bool = False, suggested: int = 0):
         """The item picker's body, loaded into the panel's <dialog> (picker
         spec §3). A document with no manufacturer whose printed name is a
         listed subcontractor of one brand starts on that brand (2026-11-17);
@@ -5589,6 +5734,12 @@ def create_app(web_cfg: Web | None = None) -> FastAPI:
                         conn, doc, mfr, [m.item_ref for m in close.matches])}
                     ctx["close"] = [(m, rows[m.item_ref]) for m in close.matches
                                     if m.item_ref in rows]
+                # Suggest items: the items the reading
+                # named for this manufacturer, in a group of their own. Never
+                # ticked for the reviewer; an item the search also finds shares
+                # one `data-pick` tick state with it.
+                if suggested:
+                    ctx["suggested"] = _picker_suggested(conn, doc, mfr)
             # Adding items publishes a filed document, which needs an issue
             # date (gate `_require_issue_date`): say so before anything is
             # ticked, not after Add.

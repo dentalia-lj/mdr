@@ -135,6 +135,17 @@ def test_the_script_skips_refused_rows_in_tick_all():
     assert script.count('input[data-pick]:not(:disabled):not([data-refused])') == 2
 
 
+def test_the_script_opens_on_the_openers_own_manufacturer():
+    """The suggestion's "Check these items" carries data-picker-manufacturer;
+    open() must use it (not the one Done kept) and join it to a URL that
+    already has ?suggested=1 with "&", never a second "?"."""
+    with open("web/static/item_picker.js", encoding="utf-8") as f:
+        script = f.read()
+    assert "btn.dataset.pickerManufacturer || (kept ? kept.value : \"\")" in script
+    assert 'owners.set(d, mfr);' in script
+    assert 'url += (url.indexOf("?") < 0 ? "?" : "&") + "manufacturer=" + encodeURIComponent(mfr);' in script
+
+
 def test_approve_with_reopen_enqueues_it(client, conn):
     _mfr(conn)
     doc_id = _doc(conn, "re-appr")
@@ -1021,3 +1032,88 @@ def test_t0_playbook_identity_does_not_pick_the_brand(client, conn, kometw):
              verbatim="playbook identity: Sure Dent Corporation")
     conn.commit()
     assert "Which manufacturer made these items?" in _text(client.get(f"/picker/{doc_id}").text)
+
+
+# --- the suggested group from a stored suggest-items answer --------------------
+
+def _suggest(conn, doc_id, items, outcome="found"):
+    import json
+    conn.execute(
+        "INSERT INTO item_suggestion (doc_id, asked_by, model_id, outcome, covers, items, "
+        "shortlist_size, dropped) VALUES (%s,'Natasa','claude-haiku-5-5',%s,'Needles.',%s,12,'{}')",
+        (doc_id, outcome, json.dumps(items)))
+
+
+def _pick(ref, *, mfr=M, basis="printed-number", quote=None, checked=True):
+    return {"item_ref": ref, "manufacturer": mfr, "basis": basis,
+            "quote": quote or f"REF {ref}", "checked": checked}
+
+
+def _suggested_group(body: str) -> str:
+    assert "Suggested from reading the document" in body
+    start = body.index("Suggested from reading the document")
+    return body[start:body.index("picker-results-", start)]
+
+
+def test_the_suggested_group_lists_only_the_chosen_manufacturers_items_unticked(client, conn):
+    _mfr(conn)
+    _mfr(conn, "OTHER")
+    _item(conn, "CH2", "NEEDLE B")
+    _item(conn, "CH1", "NEEDLE A")
+    _item(conn, "OT1", "OTHER NEEDLE", raw="OTHER")
+    doc_id = _doc(conn, "sugg", canonical=None)
+    _suggest(conn, doc_id, [_pick("CH2", basis="named", checked=False), _pick("CH1"),
+                            _pick("OT1", mfr="OTHER"), _pick("GONE")])
+    conn.commit()
+    body = client.get(f"/picker/{doc_id}", params={"manufacturer": M, "suggested": 1}).text
+    grp = _suggested_group(body)
+    assert re.findall(r'data-pick="([^"]+)"', grp) == ["CH1", "CH2"]
+    assert "OT1" not in grp and "GONE" not in grp
+    assert "checked" not in re.sub(r"aria-label", "", " ".join(re.findall(r"<input[^>]*>", grp)))
+    text = _text(grp)
+    assert "Article number printed" in text and "REF CH1" in text
+    assert "Named, read from a scan" in text
+    assert "Tick all 2" in text
+    assert body.index("Suggested from reading the document") < body.index('class="picker-results"')
+
+
+def test_an_item_both_suggested_and_found_by_search_has_one_tick_state(client, conn):
+    _mfr(conn)
+    _item(conn, "CH20112", "VARIOBASE NEEDLE")
+    doc_id = _doc(conn, "both")
+    _suggest(conn, doc_id, [_pick("CH20112")])
+    conn.commit()
+    body = client.get(f"/picker/{doc_id}", params={"suggested": 1}).text
+    assert body.count('data-pick="CH20112"') == 2
+    assert not re.search(r'data-pick="CH20112"[^>]*\bchecked', body)
+
+
+def test_without_suggested_the_picker_is_unchanged(client, conn):
+    _mfr(conn)
+    _item(conn, "CH1", "NEEDLE A")
+    doc_id = _doc(conn, "plain")
+    _suggest(conn, doc_id, [_pick("CH1")])
+    conn.commit()
+    plain = client.get(f"/picker/{doc_id}").text
+    assert "Suggested from reading the document" not in plain
+    other = client.get(f"/picker/{doc_id}", params={"suggested": 0}).text
+    assert plain == other
+    # a reading that found nothing adds no group either
+    _suggest(conn, doc_id, [_pick("CH1")], outcome="none")
+    conn.commit()
+    assert "Suggested from reading the document" not in client.get(
+        f"/picker/{doc_id}", params={"suggested": 1}).text
+
+
+def test_a_suggested_item_refused_earlier_cannot_be_ticked(client, conn):
+    _mfr(conn)
+    doc_id = _doc(conn, "sugg-ref")
+    _refused(conn, doc_id, "R1")
+    _suggest(conn, doc_id, [_pick("R1")])
+    conn.commit()
+    body = client.get(f"/picker/{doc_id}", params={"suggested": 1}).text
+    grp = _suggested_group(body)
+    tag = re.search(r'<input type="checkbox" data-pick="R1"[^>]*>', grp).group(0)
+    # exactly as the search rows render a refused item
+    assert "data-refused" in tag and "checked" not in tag
+    assert "Refused earlier" in grp

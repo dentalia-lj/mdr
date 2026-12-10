@@ -41,6 +41,10 @@
       <dd>{% if row.printed_manufacturer %}{{ row.printed_manufacturer }}
           <span class="hint">as printed on the document</span>
           {%- else %}Not stated{% endif %}</dd>
+      <dt>Filed under</dt>
+      <dd>{% if row.folders %}{{ row.folders | join(", ") }}
+          <span class="hint">the folder Dentalia kept it in</span>
+          {%- else %}uploaded file, no folder{% endif %}</dd>
       <dt>Rules</dt><dd>{{ row.regulation_words }}</dd>
       <dt>Issued</dt><dd>{{ row.doc.validity_from | day if row.doc.validity_from else "Not stated. Enter it before approving." }}</dd>
       <dt>Valid until</dt>
@@ -52,6 +56,11 @@
     </dl>
 
     <p class="why"><strong>Why it needs you:</strong> {{ row.reason }}</p>
+
+    {# Suggest items (Find manufacturer and items): only on a document with no
+       manufacturer. Outside every form, so neither the date guard nor a
+       decision form reaches it; `_suggest_box` in web/app.py picks the state. #}
+    {% if suggest and suggest.state != "gone" %}{% include "_suggest_box.html" %}{% endif %}
 
     {# Change type (spec 2026-11-12 §3, §4; approved mockup): a quiet outlined
        button on its own line, apart from the decision bar, on every staged

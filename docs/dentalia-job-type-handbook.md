@@ -38,6 +38,7 @@ Format per job type: input payload variants → handler pseudo-code → outputs 
 | 17 | `eudamed.certregister` | `{}` (scheduler cron, monthly, config-gated off) | EUDAMED certificate register (16 calls), manufacturer_alias, manufacturer | eudamed_certificate, manufacturer_srn, manufacturer (upsert) | — (leaf; never emits) |
 | 18 | `eudamed.sweep` | `{manufacturer: canonical_name}` (no scheduler, no handler enqueues it — the operator's release button is its sole producer) | trusted_manufacturer_srn, manufacturer (srn_probed_at), item_mirror + item_group(_member) + manufacturer_alias (article-probe fallback candidates) | eudamed_mirror, eudamed_sweep_state, manufacturer_srn (probe bootstrap only) | — (leaf; never emits) |
 | 19 | `scheduler.tick` | `{cron}` (one perpetual job per cron, dedupe `scheduler.tick:{cron}`) | scheduler_run | scheduler_run | whatever the named cron emits — never completes, self-defers via `queue.defer` |
+| 20 | `suggest.items` | `{doc_id, asked_by}` (web Review panel button, dedupe `suggest:{doc_id}`, priority `interactive`, 2026-12-09) | document, archive file, fetch_log (folders), evidence (printed manufacturer), item_mirror + manufacturer_alias | item_suggestion | nothing (leaf; never emits, never links) |
 
 ---
 
@@ -1234,6 +1235,55 @@ in-DB work; that is a constraint on what a cron may grow into.
 1h · `email.poll` 15m · `eudamed.certregister` 6h · `eudamed.sweep-due` 1h.
 `eudamed.sweep-due` has no ledger at all (RULING 45) and its `due_at` write is
 an idempotent UPSERT, so polling *is* its correctness model.
+
+## 9e. `suggest.items` (2026-12-09)
+
+Suggest items on Review, the **Find manufacturer and items** button
+(`docs/decisions.md`, 2026-12-09). A Review document with no manufacturer gets a button; one press, one job.
+
+```python
+def handle_suggest_items(conn, job, *, client=None):
+    doc = eligible(job.payload.doc_id)       # staged, no canonical_manufacturer
+    if not doc:
+        return {counts: {skipped_not_staged: 1}}       # counted, no row
+    try:
+        pdf  = first_pages(archive_file(doc.archive_url), cfg.suggest.max_pages)
+        text = text_layer(pdf)               # the same pages the model sees
+    except (FileNotFoundError, PermissionError, FileDataError):
+        return store_unreadable()            # permanent: a row, not a raise
+    folders = folders_for_docs([doc.doc_id])
+    cands, cut = shortlist(folders, printed_maker(doc), file_name(doc), text,
+                           cap=cfg.suggest.max_shortlist)
+    try:
+        message = client.messages.create(**request_params(cfg.models.suggest, pdf,
+                                                          cands, printed, folders))
+    except (BadRequestError, RequestTooLargeError):   # 400, 413
+        return store_unreadable()
+    answer, dropped = check_answer(parse_answer(message), cands, text)
+    if not eligible(doc.doc_id):             # decided while it was read
+        return {counts: {skipped_not_staged: 1}}
+    INSERT item_suggestion(outcome, covers, items, shortlist_size, dropped, usage)
+```
+
+**Payload** `{doc_id, asked_by}` · **dedupe** `suggest:{doc_id}` · **writes**
+`item_suggestion` only · **emits** nothing.
+
+- **Never a link.** It writes no `document`, `item_document` or `evidence`;
+  the person still picks the items and presses Approve, which is `gate.apply`.
+- **The answer is UI context only** (invariant 12, candidate ranking): never
+  evidence, never a GATE or VALIDATE input, never re-read by another stage.
+- **A permanent failure is stored, not raised.** An archive file that is
+  missing or outside both roots (`storage.local_root`, `web.imports_dir`), a
+  PDF that will not open, and a request the API refuses (400, 413) write an
+  `unreadable` row with the fixed covers line "The document could not be
+  read." and count `unreadable_archive` / `_pdf` / `_request`: trying again
+  cannot help, and a dead job would page and file a manual task on every
+  Read again. Transient failures (connection, timeout, rate limit, 5xx,
+  database) raise and retry. An answer that is not the JSON asked for is
+  stored as `unreadable` too.
+- **A `none` that still lists a confirmed item is stored as `cannot-tell`**,
+  items kept: a named item is not "nothing in our catalogue", and `none`
+  offers the Reject shortcut.
 
 ---
 

@@ -76,6 +76,7 @@ JOB_TYPES = (
     "vendor.import",
     "bc.push",
     "scheduler.tick",
+    "suggest.items",
 )
 
 

@@ -1390,6 +1390,47 @@ button[disabled]:hover, .btn[disabled]:hover {
   font-size: var(--fs-body);
 }
 .retype-form[hidden] { display: none; }
+/* Suggest items (Find manufacturer and items): one boxed line
+   under "Why it needs you", the polling line, then the answer in the same box. */
+.suggest-box {
+  margin: 10px 0 0;
+  border: 1px solid var(--dentalia-border);
+  border-radius: var(--radius-md);
+  background: #ffffff;
+  padding: var(--pad-card);
+  font-size: var(--fs-body);
+}
+.suggest-box h3 { margin: 0 0 4px; font-size: var(--fs-body); }
+.suggest-box p { margin: 0 0 6px; }
+.suggest-box p.hint, .suggest-box .suggest-foot { margin: 6px 0 0; }
+.suggest-line { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.suggest-line .hint { margin: 0; }
+.suggest-group { margin: 8px 0 0; }
+.suggest-group-h { display: flex; gap: 10px; align-items: baseline; }
+.suggest-items { list-style: none; margin: 4px 0 0; padding: 0; }
+.suggest-item { padding: 6px 0; border-bottom: 1px solid var(--dentalia-border); }
+.suggest-item:last-child { border-bottom: 0; }
+.suggest-box .suggest-item p { margin: 0; overflow-wrap: anywhere; }
+.suggest-item-ev { margin-top: 2px; color: var(--dentalia-muted); }
+.suggest-item-ev q { font-style: italic; }
+.suggest-item .ref { font-family: ui-monospace, Menlo, Consolas, monospace; font-weight: 600;
+  margin-right: 6px; }
+.suggest-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 8px; }
+.suggest-acts .hint { margin: 0; }
+.pill.suggest-basis-printed-number, .pill.suggest-basis-named { color: var(--dentalia-action-strong); }
+.pill.suggest-basis-described { background: #fff1d6; color: #8a5a00; }
+.suggest-spin {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: 6px;
+  vertical-align: -1px;
+  border: 2px solid var(--dentalia-primary);
+  border-top-color: transparent;
+  border-radius: 50%;
+  animation: upload-spin 0.8s linear infinite;
+}
+@media (prefers-reduced-motion: reduce) { .suggest-spin { animation: none; } }
 .retype-form h3 { margin: 0 0 6px; font-size: var(--fs-body); }
 /* The confirm's tick box: what she says she has checked, before Yes. */
 .result .tick { display: flex; gap: 8px; align-items: flex-start; margin: 8px 0; font-weight: 600; }
@@ -1570,6 +1611,9 @@ dialog.item-picker::backdrop { background: rgba(30, 36, 34, .35); }
   padding: 5px 0; border-bottom: 1px solid var(--dentalia-border); }
 .item-picker .grp-head [data-picker-tick-all] { margin-left: auto; }
 .item-picker td.ref { font-family: ui-monospace, Menlo, Consolas, monospace; white-space: nowrap; }
+.item-picker .suggested-grp .table-wrap > table { min-width: 0; }
+.item-picker td.sugg-why { max-width: 280px; overflow-wrap: anywhere; }
+.item-picker td.sugg-why q { display: block; }
 .item-picker tr.picked td { background: var(--dentalia-surface-2); }
 .item-picker tr.refused td { color: var(--dentalia-muted); }
 .linkbtn { background: none; border: 0; padding: 0; color: var(--dentalia-action); cursor: pointer;

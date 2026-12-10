@@ -571,6 +571,9 @@ def test_reset_clears_every_table_the_old_cascade_reached(conn):
         "bc_push_log",
         # `alert_state` (064): same shape again.
         "alert_state",
+        # `item_suggestion` (076): its FK to `document` already puts it in the
+        # closure; named anyway so the guard fails here if that FK is dropped.
+        "item_suggestion",
     }
     # `data_anomaly` and `service_heartbeat` are seeds because they have no
     # foreign keys in either direction -- the closure below can never reach

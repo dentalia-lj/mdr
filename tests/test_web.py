@@ -7810,3 +7810,50 @@ def test_the_item_page_shows_each_document_as_it_stands_for_this_item(client, co
     text = client.get(f"/items/{other_item}").text
     assert _row_badge(text, older)[1][0] == "superseded"
     assert _row_badge(text, newer)[1][0] == "production"
+
+
+# --- Review: the import folder a document was filed under ------------------
+
+def _folder_text(markup: str) -> str:
+    import html as _html
+    return re.sub(r"\s+", " ", _html.unescape(re.sub(r"<[^>]+>", " ", markup))).strip()
+
+
+def _staged_doc_in_folders(conn, *folders):
+    """A staged document whose file sits under each given import folder (none
+    given: an uploaded file, which has only a non-import fetch_log row)."""
+    suffix = uuid.uuid4().hex[:12]
+    h = f"h-folder-{suffix}"
+    doc_id = conn.execute(
+        "INSERT INTO document (type, regulation, status, content_hash, archive_url, "
+        "coverage_scope) VALUES ('DoC','MDR','staged',%s,%s,'group') RETURNING doc_id",
+        (h, f"/archive/X/doc/{suffix}__f.pdf"),
+    ).fetchone()["doc_id"]
+    if not folders:
+        conn.execute("INSERT INTO fetch_log (url_normalized, content_hash, source) "
+                     "VALUES (%s,%s,'upload')", (f"upload:{suffix}", h))
+    for i, folder in enumerate(folders):
+        conn.execute("INSERT INTO fetch_log (url_normalized, content_hash, source) "
+                     "VALUES (%s,%s,'import')",
+                     (f"/imports/dentalia-web/{folder}/DOC/f{i}.pdf", h))
+    conn.commit()
+    return doc_id
+
+
+def test_review_row_names_the_folder_it_was_filed_under(client, conn):
+    _staged_doc_in_folders(conn, "SANOLABOR")
+    assert "filed under SANOLABOR" in _folder_text(client.get("/staging/docs").text)
+
+
+def test_review_panel_lists_every_folder(client, conn):
+    doc_id = _staged_doc_in_folders(conn, "SANOLABOR", "KERR")
+    text = _folder_text(client.get(f"/staging/{doc_id}/detail").text)
+    assert "Filed under KERR, SANOLABOR" in text
+    assert "the folder Dentalia kept it in" in text
+
+
+def test_an_uploaded_document_says_it_has_no_folder(client, conn):
+    doc_id = _staged_doc_in_folders(conn)
+    assert "uploaded file, no folder" in _folder_text(client.get("/staging/docs").text)
+    panel = _folder_text(client.get(f"/staging/{doc_id}/detail").text)
+    assert "Filed under uploaded file, no folder" in panel

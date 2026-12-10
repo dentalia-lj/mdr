@@ -30,6 +30,7 @@ import app.handlers.vendor_import  # noqa: F401 - vendor.import (BC vendor uploa
 import app.handlers.email_poll  # noqa: F401 - email.poll (S2.4 EMAIL inbound)
 import app.handlers.email_request  # noqa: F401 - email.request / email.reminder (S2.4 EMAIL outbound)
 import app.handlers.eudamed  # noqa: F401 - eudamed.sync (S2.3 stage 1: mirror fill only)
+import app.handlers.suggest_items  # noqa: F401 - suggest.items (Review, 2026-12-09)
 import app.handlers.scheduler_tick  # noqa: F401 - scheduler.tick (the cron cadence)
 import app.handlers.playbook_probe  # noqa: F401 - playbook.reonboard (S2.2 probe)
 from app import alerts, db, heartbeat, playbooks, queue, version
