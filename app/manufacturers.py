@@ -31,7 +31,7 @@ def normalize(raw: str | None) -> str:
     """Fold a manufacturer name to an identity-comparison key: strip accents
     (Unicode NFKD, drop combining marks), collapse all whitespace (incl.
     non-breaking space) to single spaces, tighten spacing immediately around
-    periods/commas, and casefold. Deterministic character normalization to
+    periods/commas, drop a trailing period, and casefold. Deterministic character normalization to
     an EXACT-equality key -- not similarity/fuzzy matching (no rapidfuzz, no
     threshold, no partial/prefix match), and never deletes a word: legal-form
     tokens (GmbH, AG, N.V., Sarl, Inc., Ltd) always survive, because they are
@@ -44,6 +44,11 @@ def normalize(raw: str | None) -> str:
     folded = folded.replace("\xa0", " ")
     folded = _WS_RE.sub(" ", folded).strip()
     folded = _PUNCT_SPACE_RE.sub(r"\1", folded)
+    # A final period is not part of the name: "Co., Ltd." and "Co.,Ltd" are one
+    # company (doc 385, Woodpecker). Only the trailing one: a period inside the
+    # name still counts, or SAN.KO.M and SANKOM, two BC suppliers, would merge
+    # (measured 2026-12-10).
+    folded = folded.rstrip(". ")
     return folded.casefold()
 
 

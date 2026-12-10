@@ -516,7 +516,7 @@ against an empty database, and both fail *silently* when skipped.
   vendor_rows`, so a master that loaded but is missing even one code a playbook
   claims still dies on the raw `ForeignKeyViolation: Key (code_source,
   code)=(LJ, 001)`. That is a live risk with a client-supplied export, not a
-  theoretical one -- the 80 playbooks in the tree claim **89 distinct BC codes** (38 and 46 until 2026-09-29, 43 and 51 until 2026-09-30, 47 and 55 until 2026-10-01, 49 and 57 until 2026-10-15, 79 and 87 until 2026-11-16),
+  theoretical one -- the 81 playbooks in the tree claim **90 distinct BC codes** (38 and 46 until 2026-09-29, 43 and 51 until 2026-09-30, 47 and 55 until 2026-10-01, 49 and 57 until 2026-10-15, 79 and 87 until 2026-11-16, 80 and 89 until 2026-12-10),
   and the last recorded check that every claimed code is in the master covered 39
   codes on 2026-08-26 (migration 049's own comment). If step 3 dies on an FK, the
   fix is the missing vendor row, not the playbook.
