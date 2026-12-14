@@ -133,7 +133,7 @@ def test_tiers_still_exports_the_same_list():
 WEB_MODULES = [
     "web.access", "web.app", "web.bc_push_view", "web.bc_url_card", "web.catalogue", "web.download_links", "web.failures", "web.filed_matches",
     "web.item_docs", "web.item_link", "web.item_picker", "web.limits", "web.link_checks", "web.missing", "web.onboarding", "web.registry", "web.search",
-    "web.scheduler_view", "web.uploads", "web.words",
+    "web.scheduler_view", "web.unlinked_items", "web.uploads", "web.words",
 ]
 
 
