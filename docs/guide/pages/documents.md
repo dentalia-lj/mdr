@@ -106,6 +106,9 @@ to browse everything.
    picker lists the same items first, under **Close to a number this document
    prints**. Nothing is ticked for you: check the names, tick what the document
    covers, and add.
+   On a published document the picker does the same for the items it prints
+   but is not linked to (**Printed, not linked** on [Today](today.md)): they
+   come first, under the same heading, not ticked.
 10. On the same kind of document, **Remove** next to an item in **Covered items**
     takes it off. It asks first, and says so if the item would have no document
     of that type left. Business Central keeps its old value until its next

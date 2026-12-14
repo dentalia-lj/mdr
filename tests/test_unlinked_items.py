@@ -331,3 +331,41 @@ def test_found_counts_kinds_over_every_document_in_the_cards_order(conn):
     counts = unlinked_items.find(conn).counts
 
     assert list(counts.items()) == [(EXACT, 1), (PREFIX, 1), (ZEROS, 1)]
+
+
+# --------------------------------------------------------------------------- #
+# One document, for its item picker (Denis 2026-12-14: the picker lists these
+# first on a published document, as it does on a filed one)
+# --------------------------------------------------------------------------- #
+
+def test_for_document_lists_every_unlinked_match_of_one_document(conn):
+    """Both sections' items, strongest kind first: the picker offers all of
+    them, a newer document's item as much as any other."""
+    _maker(conn, "ACMECO", "901")
+    for ref in ("541440", "541441", "6050541"):
+        _item(conn, ref, "901")
+    old = _doc(conn, "ACMECO", regulation="MDD", issued="2020-01-01")
+    _link(conn, "541441", old)
+    doc = _doc(conn, "ACMECO")
+    _refs(conn, doc, ["541440", "541441", "0541"])
+    other = _doc(conn, "ACMECO")
+    _refs(conn, other, ["541440"])
+
+    row = unlinked_items.for_document(conn, doc)
+
+    assert (row.doc_id, row.manufacturer) == (doc, "ACMECO")
+    assert [(m.item_ref, m.kind) for m in row.matches] == [
+        ("541440", EXACT), ("541441", EXACT), ("6050541", PREFIX)]
+
+
+def test_for_document_is_none_when_nothing_is_unlinked(conn):
+    _maker(conn, "ACMECO", "901")
+    _item(conn, "541440", "901")
+    doc = _doc(conn, "ACMECO")
+    _refs(conn, doc, ["541440"])
+    _link(conn, "541440", doc)
+    filed = _doc(conn, "ACMECO", status="filed")
+    _refs(conn, filed, ["541440"])
+
+    assert unlinked_items.for_document(conn, doc) is None
+    assert unlinked_items.for_document(conn, filed) is None

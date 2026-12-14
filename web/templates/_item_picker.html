@@ -63,7 +63,9 @@
 </div>
 <div class="m-body">
   {#- A filed document's closest items (mockup "Item picker: these first, not
-      ticked"): one group like the others, so Tick all and the tray work. -#}
+      ticked"), or a published document's items it prints but is not linked
+      to (2026-12-14, web/unlinked_items.py): one group like the others, so
+      Tick all and the tray work. -#}
   {% if close %}
   <div class="grp match-grp match-grp-{{ close[0][0].kind }}" data-picker-group>
     <div class="grp-head">

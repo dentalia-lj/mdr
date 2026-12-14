@@ -75,7 +75,8 @@
     <ul>{% for r in un.newer[10:] %}{{ newer_row(r) }}{% endfor %}</ul>
   </details>
   {% endif %}
-  <p class="hint">Adding the item to the newer document makes that document its current one.</p>
+  <p class="hint">Open the newer document and use <em>Add items this document covers…</em>: its picker lists
+    the item first. Adding it makes that document the item's current one.</p>
   {% endif %}
 
   {% if un.missing %}
@@ -95,8 +96,8 @@
     <ul>{% for m in un.missing[10:] %}{{ missing_row(m) }}{% endfor %}</ul>
   </details>
   {% endif %}
-  <p class="hint">Open the document, use <em>Add items this document covers…</em>, search for the number
-    and tick the item if it is the product printed. Check the name: a number with letters at the end
+  <p class="hint">Open the document and use <em>Add items this document covers…</em>: its picker lists these
+    numbers first. Tick the item if it is the product printed. Check the name: a number with letters at the end
     can be another product. "Already covered" means the item has a current document of this type.</p>
   {% endif %}
 

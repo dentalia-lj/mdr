@@ -909,6 +909,29 @@ def test_the_picker_lists_the_close_items_first_and_unticked(client, conn):
     assert "data-blocked" not in body
 
 
+def test_the_picker_lists_a_published_documents_unlinked_numbers_first(client, conn):
+    """A published document printing numbers of items it is not linked to
+    (Today's Printed, not linked, web/unlinked_items.py): the picker lists
+    them first and unticked, as it does on a filed document. Items already
+    linked are not in the group."""
+    _mfr(conn)
+    _item(conn, "UP-9331", "CORD BLACK")
+    _item(conn, "UP-9332", "CORD YELLOW")
+    _item(conn, "X-1", "UNRELATED")
+    doc_id = _doc(conn, "unlinked-picker", status="production")
+    _prints(conn, doc_id, ["9331", "9332"])
+    conn.execute("INSERT INTO item_document (item_ref, doc_id, match_basis, status) "
+                 "VALUES ('UP-9331', %s, 'ref-item', 'production')", (doc_id,))
+    conn.commit()
+    body = client.get(f"/picker/{doc_id}").text
+    head = body.index("Close to a number this document prints")
+    assert head < body.index('id="picker-results-')
+    section = body[head:body.index('id="picker-results-')]
+    assert re.findall(r'data-pick="([^"]+)"', section) == ["UP-9332"]
+    assert " checked" not in section
+    assert "Tick all 1" in _text(section)
+
+
 def test_the_picker_blocks_add_on_a_filed_document_with_no_issue_date(client, conn):
     doc_id = _close_doc(conn, "close-undated", issued=None)
     body = client.get(f"/picker/{doc_id}").text

@@ -1061,7 +1061,7 @@ def test_link_checks_list_an_item_a_published_document_prints_and_does_not_link(
     assert f"Doc {doc_id} (ACMECO, Declaration of Conformity) prints 1 number it is not linked to" in card
     assert "Same number · 1" in card
     assert f'href="/documents/{doc_id}"' in section
-    assert "Add items this document covers" in card
+    assert "Add items this document covers… : its picker lists these numbers first" in card
 
 
 def test_link_checks_list_a_newer_document_on_file(client, conn):

@@ -5597,9 +5597,13 @@ def create_app(web_cfg: Web | None = None) -> FastAPI:
                            result=item_picker.search(conn, doc, mfr, first),
                            proposed=item_picker.proposed(conn, doc, mfr))
                 # A filed document's items closest to the numbers it prints,
-                # listed first and never ticked (2026-11-13, filed_matches).
+                # listed first and never ticked (2026-11-13, filed_matches);
+                # on a published one, the items it prints but is not linked
+                # to (2026-12-14, Today's Printed, not linked, unlinked_items).
                 close = (filed_matches.for_document(conn, doc_id)
-                         if doc["status"] == "filed" else None)
+                         if doc["status"] == "filed"
+                         else unlinked_items.for_document(conn, doc_id)
+                         if doc["status"] == "production" else None)
                 if close and close.manufacturer == mfr:
                     rows = {r.item_ref: r for r in item_picker.selected(
                         conn, doc, mfr, [m.item_ref for m in close.matches])}

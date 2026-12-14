@@ -51,6 +51,7 @@ SELECT d.doc_id, d.type, d.canonical_manufacturer AS manufacturer,
                  ORDER BY e.extract_rev DESC, e.id DESC LIMIT 1) ev ON true
  WHERE d.status = 'production' AND d.canonical_manufacturer IS NOT NULL
    AND d.coverage_scope = 'group'
+   AND (%(doc_id)s::bigint IS NULL OR d.doc_id = %(doc_id)s)
 """
 
 
@@ -123,9 +124,24 @@ def outranks(doc: tuple[str | None, date | None],
     return (reg == "MDR", issued) > (cur_reg == "MDR", cur_issued)
 
 
-def find(conn, *, today: date | None = None) -> Found:
+def for_document(conn, doc_id: int) -> Missing | None:
+    """Every unlinked match of one published document, both sections
+    together, strongest kind first: what its item picker lists first. None
+    when it is not such a document or nothing is unlinked."""
+    found = find(conn, doc_id=doc_id)
+    matches = [m for d in found.missing for m in d.matches] + [n.match for n in found.newer]
+    if not matches:
+        return None
+    first = found.missing[0] if found.missing else found.newer[0]
+    matches.sort(key=lambda m: (_ORDER[m.kind], m.item_ref))
+    return Missing(doc_id=doc_id, doc_type=first.doc_type,
+                   manufacturer=first.manufacturer, matches=matches)
+
+
+def find(conn, *, today: date | None = None, doc_id: int | None = None) -> Found:
+    """Every published document's unlinked matches, or one document's."""
     today = today or date.today()
-    docs = [(r, refs) for r in conn.execute(_PUBLISHED).fetchall()
+    docs = [(r, refs) for r in conn.execute(_PUBLISHED, {"doc_id": doc_id}).fetchall()
             if (refs := _refs(r["value"]))]
     if not docs:
         return Found(missing=[], newer=[])

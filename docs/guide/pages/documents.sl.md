@@ -106,6 +106,9 @@ prazno, če želite brskati po vsem.
    iste artikle navede prve, pod **Close to a number this document prints**.
    Nič ni označeno namesto vas: preverite imena, označite, kar dokument
    pokriva, in dodajte.
+   Na objavljenem dokumentu izbirnik enako navede artikle, ki jih natisne, a z
+   njimi ni povezan (**Printed, not linked** na [Today](today.sl.md)): so prvi,
+   pod istim naslovom, neoznačeni.
 10. Na takem dokumentu **Remove** ob artiklu v **Covered items** artikel odstrani.
     Najprej vpraša in pove, če artikel ne bo imel več nobenega dokumenta te
     vrste. Business Central obdrži staro vrednost do naslednje posodobitve. Za
