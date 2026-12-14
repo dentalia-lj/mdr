@@ -273,3 +273,39 @@ def test_an_item_pushed_today_waits_for_tomorrow(conn, processed_item):
     result = _tick_bc_push_drift(conn, enabled=True, batch=200, cap=10, now=NOW)
 
     assert result["enqueued"] == 0
+
+
+# --------------------------------------------------------------------------- #
+# An item BC answered 404 for is not in BC (2026-12-14).
+#
+# C601 was renumbered to C601001 in BC. Its ledger never held a 2xx, so every
+# value looked changed and the cron sent it nightly for a 404, with no end.
+# The last answer decides: a 404 last keeps it out; any later answer -- an
+# item-page click BC accepted -- brings it back.
+# --------------------------------------------------------------------------- #
+
+def _answered(conn, item_ref, status, *, minutes_ago):
+    conn.execute(
+        "INSERT INTO bc_push_log (item_ref, field, new_value, http_status, "
+        "pushed_at) VALUES (%s,'pteWarehouseURL','u',%s,%s)",
+        (item_ref, status, NOW - dt.timedelta(minutes=minutes_ago)))
+
+
+def test_an_item_bc_last_answered_404_for_is_not_selected(conn, processed_item):
+    gone = processed_item()
+    _answered(conn, gone, 404, minutes_ago=10_000)
+    kept = processed_item()
+
+    _tick_bc_push_drift(conn, enabled=True, batch=200, cap=10, now=NOW)
+
+    assert _enqueued(conn) == [[kept]]
+
+
+def test_an_item_bc_accepted_after_a_404_is_selected_again(conn, processed_item):
+    back = processed_item()
+    _answered(conn, back, 404, minutes_ago=10_000)
+    _answered(conn, back, 204, minutes_ago=5_000)
+
+    _tick_bc_push_drift(conn, enabled=True, batch=200, cap=10, now=NOW)
+
+    assert _enqueued(conn) == [[back]]

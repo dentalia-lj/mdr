@@ -42,7 +42,7 @@ Working as designed. `bc.write_enabled` defaults to false everywhere, and off me
 The diff is against the last **accepted** value per field in `bc_push_log`, not against BC. If the value truly is the same as the one BC took, there is nothing to send. If you believe BC has drifted underneath us, that is what the `bc.push-drift` cron does not catch — nothing reads the fields back, by design, so a value changed inside BC is invisible here.
 
 **Everything comes back `absent` (404).**
-The item is not on the `dataitems` page. That page is "a subset" and nobody has told us of what, which is why a 404 is counted and sampled separately rather than folded into failures — the count is the answer to that question. A 404 is not treated as accepted, so the value goes again if the page is ever widened.
+The item is not on the `dataitems` page. That page is "a subset" and nobody has told us of what, which is why a 404 is counted and sampled separately rather than folded into failures — the count is the answer to that question. A 404 is not treated as accepted, but an item whose last answer was 404 is left out of the drift cron and the bulk push from then on (an item renumbered in BC would otherwise be re-sent nightly for ever, C601 2026-12-14). If the page is widened, or the item comes back, press Update Business Central on its item page: once BC accepts that, the item is back in the nightly push.
 
 **A BC request times out.**
 BC is at `mail.dentalia.si:7048` and admits only the server's address (`91.98.42.140`); from anywhere else, a laptop included, the connection times out rather than being refused. `BC_BASE_URL` must use `mail.dentalia.si`: `denwebnav`, the host in b-s.si's original links, is incorrect from cw.

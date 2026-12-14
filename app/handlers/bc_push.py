@@ -118,11 +118,19 @@ def _wire(value) -> str:
 
 #: Every item the pipeline has reached, oldest push first and never-pushed
 #: before that, so a capped caller takes the longest-waiting changes first.
+# An item whose LAST answer from BC was 404 is not in BC (C601, renumbered to
+# C601001, 2026-12-14): it never gets a 2xx, so every value looks changed and
+# it would be sent nightly for ever. Only the last answer counts, so an
+# item-page click BC accepts (manual pushes never select through here) brings
+# it back.
 _CANDIDATES_SQL = """
 SELECT m.item_ref
   FROM item_mirror m
   JOIN item_document d ON d.item_ref = m.item_ref
   LEFT JOIN bc_push_log l ON l.item_ref = m.item_ref
+ WHERE (SELECT x.http_status FROM bc_push_log x
+         WHERE x.item_ref = m.item_ref
+         ORDER BY x.pushed_at DESC, x.id DESC LIMIT 1) IS DISTINCT FROM 404
  GROUP BY m.item_ref
  ORDER BY max(l.pushed_at) ASC NULLS FIRST, m.item_ref
 """
