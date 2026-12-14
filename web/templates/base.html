@@ -59,6 +59,19 @@
           target.firstChild.textContent = message;
           return;
         }
+        // A card loaded after the page (`data-lazy`, Today's Link checks,
+        // 2026-12-14): the message replaces its "Checking..." line, marked
+        // `data-lazy-status`, and the card keeps its heading.
+        if (target && target.hasAttribute && target.hasAttribute("data-lazy")) {
+          var line = target.querySelector("[data-lazy-status]");
+          if (!line) {
+            line = document.createElement("p");
+            target.appendChild(line);
+          }
+          line.className = "result error";
+          line.textContent = message;
+          return;
+        }
         if (evt.detail && evt.detail.boosted) {
           boostedBanner(message);
         }

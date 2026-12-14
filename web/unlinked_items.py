@@ -1,4 +1,5 @@
-"""Today's Link checks card: Missing items and Newer on file (2026-12-14).
+"""Today's Link checks card: Printed, not linked and Newer document, not linked
+(2026-12-14; the spec calls them Missing items and Newer on file).
 
 A published document that covers specific items prints the numbers of the
 items it covers. VALIDATE matched them once, when the document was read; an
@@ -7,10 +8,10 @@ never compares, stays unlinked. The 2026-12-14 re-check linked 618 such items
 on 93 documents (jobs 33518-33610); this keeps the rest in view.
 
 Two sections, both read-only. They only SUGGEST: the person adds the item from
-the document page ("Find items this document covers..."), and nothing here
+the document page ("Add items this document covers..."), and nothing here
 writes or queues anything.
 
-* Missing items: a `production` document with a manufacturer, covering
+* Printed, not linked (`Found.missing`): a `production` document with a manufacturer, covering
   specific items (`coverage_scope = 'group'`, the documents the picker is
   offered on), whose latest `ref_list` reading matches an item of its
   manufacturer that has no link to the document in ANY status. A rejected or
@@ -18,11 +19,11 @@ writes or queues anything.
   is `web/filed_matches.py`'s (same number, leading zeros, prefix, suffix), on
   the picker's item set: the manufacturer's codes plus those of every brand
   listing it as a subcontractor, as `web/link_checks.py` reads them.
-* Newer on file: an exact or leading-zero match whose document would outrank
+* Newer document, not linked (`Found.newer`): an exact or leading-zero match whose document would outrank
   every current document of its type for that item (`item_document_production`)
   under the currency rule: MDR first, then the newest issue date. An undated
   document, or an undated current one, never counts as newer, and an issue date
-  after today counts as undated (migration 072). These rows leave Missing items.
+  after today counts as undated (migration 072). These rows leave the first section.
 
 Filed documents are left to Filed, but maybe ours, superseded ones to history,
 and whole-range ones to GATE and currency. Spec:

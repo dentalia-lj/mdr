@@ -121,9 +121,9 @@
 {#- Link checks (2026-11-12, more 2026-12-14): `_today_links.html`, served by
     `GET /today/link-checks` just after the page, because its two newer
     sections take longer than Today may (web/unlinked_items.py). -#}
-<section class="card today-list" id="today-links" hx-get="/today/link-checks" hx-trigger="load" hx-swap="outerHTML">
+<section class="card today-list" id="today-links" hx-get="/today/link-checks" hx-trigger="load" hx-swap="outerHTML" data-lazy>
   <h2>Link checks</h2>
-  <p class="hint">Checking…</p>
+  <p class="hint" data-lazy-status>Checking…</p>
 </section>
 
 {#- Business Central fields (2026-12-08): items the last sync from Business

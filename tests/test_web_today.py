@@ -1033,6 +1033,19 @@ def test_the_link_checks_card_loads_after_the_page(client, conn):
     assert "Link checks" in card and "Printed, not linked" in card
 
 
+def test_a_failed_link_checks_load_says_so_instead_of_checking_forever(client, conn):
+    """htmx swaps no 5xx and a dropped connection swaps nothing, so the page's
+    own handler (`explain` in base.html) writes the failure into a lazily
+    loaded card it recognises by `data-lazy`, on the line marked
+    `data-lazy-status`. Without both, the card reads "Checking…" for good."""
+    page = client.get("/").text
+    placeholder = _section(page, "today-links")
+    assert re.search(r"<section\b[^>]*\bdata-lazy\b", placeholder)
+    assert re.search(r'<p\b[^>]*\bdata-lazy-status\b[^>]*>Checking', placeholder)
+    assert 'hasAttribute("data-lazy")' in page
+    assert '[data-lazy-status]' in page
+
+
 def test_link_checks_list_an_item_a_published_document_prints_and_does_not_link(client, conn):
     _maker(conn, "ACMECO", "901")
     _item(conn, "541440", manufacturer="901")
