@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<meta charset="utf-8">
+<title>Link checks: printed but not linked, newer document not linked (mockup)</title>
+<style>
+:root{color-scheme:light;
+  --primary:#89c8ac;--primary-strong:#56b088;--surface:#f3f9f7;--surface-2:#e9f5f0;--surface-3:#fbfdfc;
+  --ink:#33312b;--muted:#464646;--border:#d8ddda;--action:#2F7A58;--action-strong:#255F45;
+  --new:#fff6e0;--new-b:#e0a43a}
+*{box-sizing:border-box}
+body{margin:0;background:#fff;color:var(--ink);font:13px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.wrap{max-width:1000px;margin:0 auto;padding:24px 16px 64px}
+h1{font-size:20px;margin:0 0 6px}
+.intro{color:var(--muted);max-width:85ch;margin:0 0 6px}
+.cap{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap;margin:36px 0 8px}
+.cap .n{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--action);font-weight:700}
+.cap p{margin:0;color:var(--muted);flex-basis:100%;max-width:90ch}
+.frame{border:1px solid var(--border);border-radius:8px;overflow-x:auto;background:#fff}
+.frame-bar{background:var(--surface);border-bottom:1px solid var(--border);padding:6px 12px;font-size:12px;color:var(--muted)}
+.frame-in{padding:14px 16px}
+.phone .frame-in{max-width:390px}
+/* the site's card */
+.card{background:var(--surface-3);border:1px solid var(--border);border-radius:8px;padding:14px 16px}
+.card h2{margin:0 0 4px;font-size:16px}
+.card > p{margin:0 0 4px}
+.today-n{float:right;font-size:18px;line-height:1;font-variant-numeric:tabular-nums}
+.card ul{margin:2px 0 8px;padding-left:20px}
+.card li{margin:2px 0}
+a{color:var(--action)}
+.hint{font-size:11.5px;color:var(--muted);margin:6px 0 0}
+.hint-inline{font-size:11.5px;color:var(--muted);white-space:nowrap}
+.match-key{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 6px}
+.match-chip{display:inline-block;padding:1px 8px;border-radius:999px;border:1px solid transparent;font-size:11.5px;font-weight:600;white-space:nowrap}
+.match-exact{background:#dcefe5;color:#1f5c40;border-color:#a9d3bd}
+.match-prefix{background:#fff6e8;color:#7a4a00;border-color:#f1d3a4}
+.match-suffix{background:#f3ecfa;color:#5a3286;border-color:#d3bfe8}
+.match-zeros{background:#e8f0fb;color:#1f4f8a;border-color:#b9cdea}
+.match-num{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:#6b6b6b;white-space:nowrap}
+.match-num strong{color:var(--ink)}
+.lead{font-weight:600;margin-top:10px !important}
+.existing{color:#7a7a7a;border-left:3px solid var(--border);padding-left:8px;margin:4px 0 8px}
+details summary{color:var(--action);cursor:pointer;font-weight:600;margin:4px 0}
+/* mockup marks */
+.new{outline:2px dashed var(--new-b);outline-offset:3px;border-radius:6px}
+.newtag{font-size:10px;font-weight:700;color:#8a5a00;background:var(--new);border:1px solid var(--new-b);border-radius:4px;padding:0 5px;margin-left:6px;vertical-align:1px}
+.ask{background:var(--new);border:1px solid var(--new-b);border-radius:6px;padding:10px 14px;margin:12px 0}
+.ask h2{font-size:14px;margin:0 0 6px}
+.ask ol{margin:0;padding-left:20px}
+.ask li{margin:4px 0}
+</style>
+<div class="wrap">
+
+<h1>Today, Link checks: two more sections</h1>
+<p class="intro">Spec: <code>docs/superpowers/specs/2026-12-14-link-recheck-design.md</code> § 5.1. Rows and
+counts are real, read on the server on 2026-12-14 after the re-check (80 documents, 264 items; the two
+existing checks have 19 links). Newer on file has no rows today, so its row in frame 1 is an example.
+Dashed outlines mark what is new.</p>
+
+<div class="ask">
+  <h2>Please decide</h2>
+  <ol>
+    <li><strong>Words.</strong> The spec called the sections "Missing items" and "Newer on file". Today
+      already has "Missing documents" (items with no document at all), so I propose
+      <strong>Printed, not linked</strong> and <strong>Newer document, not linked</strong>.</li>
+    <li><strong>The long list.</strong> The existing two checks show 10 documents and "and N more
+      documents." That suits a handful. This one has 80 documents on day one and someone works through
+      them, so I propose the first 10 and a <strong>See all 80 documents</strong> fold, as Filed, but
+      maybe ours does.</li>
+    <li><strong>Loading.</strong> The two sections take 274-406 ms on the server, over the 200 ms the
+      spec allows Today, so the whole card loads just after the page (frame 2). The rest of Today does
+      not wait for it.</li>
+    <li><strong>A clean card</strong> (frame 3) adds one line saying the numbers were checked.</li>
+  </ol>
+</div>
+
+<div class="cap"><span class="n">Frame 1</span><strong>Today, desktop: the card on 2026-12-14</strong>
+  <p>Heading count is the two existing checks plus both new sections: 19 + 264 + 0 = 283.</p></div>
+<div class="frame"><div class="frame-bar">Today &rsaquo; Link checks</div><div class="frame-in">
+<section class="card">
+  <h2>Link checks <span class="today-n">283 to look at</span></h2>
+  <p class="existing">[unchanged] 2 published links reach an item another manufacturer makes in Business
+    Central: ... <br>17 published links sit under a document with no confirmed manufacturer: ...<br>
+    Open the document and use Remove on the wrong item.</p>
+
+  <div class="new">
+  <p class="lead">Newer document, not linked <span class="newtag">NEW</span> <span class="newtag">EXAMPLE ROW, NONE TODAY</span></p>
+  <p>1 item is printed on a newer document than its current one, but not linked to it:</p>
+  <ul>
+    <li><a href="#">Doc 2210</a> (IVOCLAR, Declaration of Conformity, MDR, 1 Mar 2026) prints
+      <span class="match-num"><strong>0.602.0110</strong></span> TETRIC EVOCERAM A2 3G
+      <span class="match-chip match-exact">Same number</span>. Current: <a href="#">Doc 1895</a>, MDD, 5 Nov 2024.</li>
+  </ul>
+  <p class="hint">Adding the item to the newer document makes that document its current one.</p>
+  </div>
+
+  <div class="new" style="margin-top:14px">
+  <p class="lead">Printed, not linked <span class="newtag">NEW</span></p>
+  <p>264 items are printed on a published document of their manufacturer but not linked to it:</p>
+  <p class="match-key">
+    <span class="match-chip match-exact">Same number in Business Central · 1</span>
+    <span class="match-chip match-prefix">Number differs by a prefix · 106</span>
+    <span class="match-chip match-suffix">Number differs by a suffix · 143</span>
+    <span class="match-chip match-zeros">Number differs by leading zeros · 14</span>
+  </p>
+  <ul>
+    <li><a href="#">Doc 635</a> (ULTRADENT, Declaration of Conformity) prints 3 numbers it is not linked to:
+      <span class="match-chip match-exact">Same number · 1</span> <span class="match-chip match-prefix">Prefix · 2</span>
+      <span class="hint-inline">3 already covered</span></li>
+    <li><a href="#">Doc 1517</a> (DENTSPLY, EC certificate) prints 1 number it is not linked to:
+      <span class="match-chip match-prefix">Prefix · 1</span></li>
+    <li><a href="#">Doc 840</a> (DIRECTA DENTAL, Declaration of Conformity) prints 1 number it is not linked to:
+      <span class="match-chip match-prefix">Prefix · 1</span></li>
+    <li><a href="#">Doc 483</a> (EDENTA, Declaration of Conformity) prints 2 numbers it is not linked to:
+      <span class="match-chip match-prefix">Prefix · 2</span></li>
+    <li><a href="#">Doc 119</a> (GC EUROPE N.V., Declaration of Conformity) prints 2 numbers it is not linked to:
+      <span class="match-chip match-prefix">Prefix · 2</span> <span class="hint-inline">2 already covered</span></li>
+    <li><a href="#">Doc 124</a> (GC EUROPE N.V., Declaration of Conformity) prints 2 numbers it is not linked to:
+      <span class="match-chip match-prefix">Prefix · 2</span> <span class="hint-inline">1 already covered</span></li>
+    <li><a href="#">Doc 126</a> (GC EUROPE N.V., Declaration of Conformity) prints 3 numbers it is not linked to:
+      <span class="match-chip match-prefix">Prefix · 3</span> <span class="hint-inline">3 already covered</span></li>
+    <li><a href="#">Doc 139</a> (GC EUROPE N.V., Declaration of Conformity) prints 1 number it is not linked to:
+      <span class="match-chip match-prefix">Prefix · 1</span></li>
+    <li><a href="#">Doc 144</a> (GC EUROPE N.V., Declaration of Conformity) prints 10 numbers it is not linked to:
+      <span class="match-chip match-prefix">Prefix · 10</span> <span class="hint-inline">1 already covered</span></li>
+    <li><a href="#">Doc 150</a> (GC EUROPE N.V., Declaration of Conformity) prints 8 numbers it is not linked to:
+      <span class="match-chip match-prefix">Prefix · 8</span></li>
+  </ul>
+  <details>
+    <summary>See all 80 documents</summary>
+    <ul>
+      <li><a href="#">Doc 153</a> (GC EUROPE N.V., Declaration of Conformity) prints 6 numbers it is not linked to:
+        <span class="match-chip match-prefix">Prefix · 6</span> <span class="hint-inline">4 already covered</span></li>
+      <li>... 68 more, the same way, ending with ...</li>
+      <li><a href="#">Doc 207</a> (IVOCLAR, Declaration of Conformity) prints 7 numbers it is not linked to:
+        <span class="match-chip match-suffix">Suffix · 1</span> <span class="match-chip match-zeros">Leading zeros · 6</span>
+        <span class="hint-inline">6 already covered</span></li>
+    </ul>
+  </details>
+  <p class="hint">Open the document, use <em>Add items this document covers…</em>, search for the number
+    and tick the item if it is the product printed. Check the name: a number with letters at the end
+    can be another product. "Already covered" means the item has a current document of this type.</p>
+  </div>
+</section>
+</div></div>
+
+<div class="cap"><span class="n">Frame 2</span><strong>Today, the first moment: the card loads just after the page</strong>
+  <p>The rest of Today shows at once. The card replaces this placeholder a moment later, without a click.</p></div>
+<div class="frame"><div class="frame-bar">Today &rsaquo; Link checks (loading)</div><div class="frame-in">
+<section class="card new">
+  <h2>Link checks</h2>
+  <p class="hint">Checking…</p>
+</section>
+</div></div>
+
+<div class="cap"><span class="n">Frame 3</span><strong>A clean registry</strong>
+  <p>No empty headings. One line per kind of check, so the card still says what it checked.</p></div>
+<div class="frame"><div class="frame-bar">Today &rsaquo; Link checks (nothing to look at)</div><div class="frame-in">
+<section class="card">
+  <h2>Link checks</h2>
+  <p>All 15,070 published links match the manufacturer Business Central gives each item.</p>
+  <p class="new">No published document prints the number of an item of its manufacturer without being linked to it.
+    <span class="newtag">NEW</span></p>
+</section>
+</div></div>
+
+<div class="cap"><span class="n">Frame 4</span><strong>Phone width</strong>
+  <p>The lines wrap; chips stay whole.</p></div>
+<div class="frame phone"><div class="frame-bar">Today &rsaquo; Link checks, 390 px</div><div class="frame-in">
+<section class="card">
+  <h2>Link checks <span class="today-n">283 to look at</span></h2>
+  <p class="existing">[unchanged existing checks]</p>
+  <p class="lead">Printed, not linked</p>
+  <p>264 items are printed on a published document of their manufacturer but not linked to it:</p>
+  <ul>
+    <li><a href="#">Doc 635</a> (ULTRADENT, Declaration of Conformity) prints 3 numbers it is not linked to:
+      <span class="match-chip match-exact">Same number · 1</span> <span class="match-chip match-prefix">Prefix · 2</span>
+      <span class="hint-inline">3 already covered</span></li>
+    <li><a href="#">Doc 144</a> (GC EUROPE N.V., Declaration of Conformity) prints 10 numbers it is not linked to:
+      <span class="match-chip match-prefix">Prefix · 10</span> <span class="hint-inline">1 already covered</span></li>
+  </ul>
+</section>
+</div></div>
+
+</div>
