@@ -102,6 +102,12 @@ class Found:
         return sum(len(m.matches) for m in self.missing)
 
     @property
+    def counts(self) -> dict[str, int]:
+        """Missing matches of each kind over every document: the card's key."""
+        n = {k: sum(m.counts.get(k, 0) for m in self.missing) for k in WORDS}
+        return {k: c for k, c in n.items() if c}
+
+    @property
     def problems(self) -> int:
         return self.missing_items + len(self.newer)
 

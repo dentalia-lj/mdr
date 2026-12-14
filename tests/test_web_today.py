@@ -16,6 +16,7 @@ Failed buttons, which post to the routes `/dead` already owns.
 from __future__ import annotations
 
 import html as html_mod
+import json
 import pathlib
 import re
 import uuid
@@ -908,6 +909,28 @@ def _published(conn, canonical: str | None, doc_type: str = "DoC") -> int:
     return doc_id
 
 
+def _links_card(client) -> str:
+    """The Link checks card, markup and all. Today loads it just after the page
+    (`GET /today/link-checks`, 2026-12-14): `/` carries a placeholder."""
+    section = _section(client.get("/").text, "today-links")
+    if 'hx-get="/today/link-checks"' in section:
+        section = _section(client.get("/today/link-checks").text, "today-links")
+    return section
+
+
+def _prints(conn, doc_id: int, refs: list[str]) -> None:
+    """The item numbers extraction read on the document (`ref_list`)."""
+    conn.execute(
+        "INSERT INTO evidence (doc_id, field, value, archive_url, page, verbatim, tier, "
+        "  confidence, extracted_at) VALUES (%s,'ref_list',%s,'/a.pdf',1,'refs','T1',0.9,now())",
+        (doc_id, json.dumps(refs)))
+
+
+def _dated(conn, doc_id: int, issued: str, regulation: str = "MDR") -> None:
+    conn.execute("UPDATE document SET validity_from=%s, regulation=%s WHERE doc_id=%s",
+                 (issued, regulation, doc_id))
+
+
 def test_link_checks_say_every_published_link_matches(client, conn):
     _maker(conn, "ACMECO", "901")
     _item(conn, "LC-1", manufacturer="901")
@@ -917,7 +940,7 @@ def test_link_checks_say_every_published_link_matches(client, conn):
     _link(conn, "LC-2", doc_id, status="production")
     conn.commit()
 
-    card = _text(_section(client.get("/").text, "today-links"))
+    card = _text(_links_card(client))
     assert "Link checks" in card
     assert "All 2 published links match the manufacturer Business Central gives each item" in card
 
@@ -933,12 +956,12 @@ def test_link_checks_name_a_link_to_another_manufacturers_item(client, conn):
         _link(conn, ref, doc_id, status="production")
     conn.commit()
 
-    page = client.get("/").text
-    card = _text(_section(page, "today-links"))
+    section = _links_card(client)
+    card = _text(section)
     assert "2 to look at" in card
     assert "2 published links reach an item another manufacturer makes in Business Central" in card
     assert f"Doc {doc_id}" in card and "ACMECO" in card and "2 items of OTHERCO" in card
-    assert f'href="/documents/{doc_id}"' in _section(page, "today-links")
+    assert f'href="/documents/{doc_id}"' in section
     assert "All " not in card
 
 
@@ -948,7 +971,7 @@ def test_link_checks_name_a_published_link_with_no_confirmed_manufacturer(client
     _link(conn, "LC-N1", doc_id, status="production")
     conn.commit()
 
-    card = _text(_section(client.get("/").text, "today-links"))
+    card = _text(_links_card(client))
     assert "1 to look at" in card
     assert "1 published link sits under a document with no confirmed manufacturer" in card
     assert f"Doc {doc_id}" in card
@@ -967,7 +990,7 @@ def test_link_checks_ignore_what_is_not_published(client, conn):
     _link(conn, "LC-S1", staged, status="production")
     conn.commit()
 
-    card = _text(_section(client.get("/").text, "today-links"))
+    card = _text(_links_card(client))
     assert "to look at" not in card
     assert "No published links yet" in card
 
@@ -985,8 +1008,139 @@ def test_link_check_accepts_listing_brand_items(client, conn, monkeypatch):
     doc_id = _published(conn, "WOODCO")
     _link(conn, "LC-ENFILL", doc_id, status="production")
     conn.commit()
-    card = _text(_section(client.get("/").text, "today-links"))
+    card = _text(_links_card(client))
     assert "All 1 published link matches" in card
+
+
+# --------------------------------------------------------------------------- #
+# Link checks: Printed, not linked and Newer document, not linked
+# (2026-12-14, web/unlinked_items.py, spec 2026-12-14-link-recheck § 5.1)
+# --------------------------------------------------------------------------- #
+
+def test_the_link_checks_card_loads_after_the_page(client, conn):
+    _maker(conn, "ACMECO", "901")
+    _item(conn, "541440", manufacturer="901")
+    doc_id = _published(conn, "ACMECO")
+    _prints(conn, doc_id, ["541440"])
+    conn.commit()
+
+    placeholder = _section(client.get("/").text, "today-links")
+    assert 'hx-get="/today/link-checks"' in placeholder
+    assert 'hx-trigger="load"' in placeholder
+    assert "Checking" in _text(placeholder)
+    assert "Printed, not linked" not in _text(placeholder)
+    card = _text(_section(client.get("/today/link-checks").text, "today-links"))
+    assert "Link checks" in card and "Printed, not linked" in card
+
+
+def test_link_checks_list_an_item_a_published_document_prints_and_does_not_link(client, conn):
+    _maker(conn, "ACMECO", "901")
+    _item(conn, "541440", manufacturer="901")
+    doc_id = _published(conn, "ACMECO")
+    _prints(conn, doc_id, ["541440"])
+    conn.commit()
+
+    section = _links_card(client)
+    card = _text(section)
+    assert "1 to look at" in card
+    assert "Printed, not linked" in card
+    assert "1 item is printed on a published document of its manufacturer but not linked to it" in card
+    assert f"Doc {doc_id} (ACMECO, Declaration of Conformity) prints 1 number it is not linked to" in card
+    assert "Same number · 1" in card
+    assert f'href="/documents/{doc_id}"' in section
+    assert "Add items this document covers" in card
+
+
+def test_link_checks_list_a_newer_document_on_file(client, conn):
+    _maker(conn, "ACMECO", "901")
+    _item(conn, "541440", manufacturer="901")
+    old = _published(conn, "ACMECO")
+    _dated(conn, old, "2020-01-01", "MDD")
+    _link(conn, "541440", old, status="production")
+    new = _published(conn, "ACMECO")
+    _dated(conn, new, "2024-01-01")
+    _prints(conn, new, ["541440"])
+    conn.commit()
+
+    section = _links_card(client)
+    card = _text(section)
+    assert "1 to look at" in card
+    assert "Newer document, not linked" in card
+    assert "1 item is printed on a newer document than its current one, but not linked to it" in card
+    assert f"Doc {new} (ACMECO, Declaration of Conformity, MDR, 1 Jan 2024) prints 541440 widget 541440" in card
+    assert f"Current: Doc {old} , MDD, 1 Jan 2020" in card
+    assert f'href="/documents/{old}"' in section
+    assert "Printed, not linked" not in card
+
+
+def test_the_heading_counts_all_four_checks(client, conn):
+    _maker(conn, "ACMECO", "901")
+    _maker(conn, "OTHERCO", "902")
+    _item(conn, "541430", manufacturer="902")
+    _item(conn, "541440", manufacturer="901")
+    _item(conn, "541450", manufacturer="901")
+    crossing = _published(conn, "ACMECO")
+    _link(conn, "541430", crossing, status="production")
+    missing = _published(conn, "ACMECO")
+    _prints(conn, missing, ["541440"])
+    old = _published(conn, "ACMECO")
+    _dated(conn, old, "2020-01-01", "MDD")
+    _link(conn, "541450", old, status="production")
+    newer = _published(conn, "ACMECO")
+    _dated(conn, newer, "2024-01-01")
+    _prints(conn, newer, ["541450"])
+    conn.commit()
+
+    card = _text(_links_card(client))
+    assert "3 to look at" in card
+
+
+def test_link_checks_still_say_every_published_link_matches_beside_printed_not_linked(client, conn):
+    _maker(conn, "ACMECO", "901")
+    _item(conn, "541440", manufacturer="901")
+    _item(conn, "541441", manufacturer="901")
+    doc_id = _published(conn, "ACMECO")
+    _link(conn, "541440", doc_id, status="production")
+    _prints(conn, doc_id, ["541440", "541441"])
+    conn.commit()
+
+    card = _text(_links_card(client))
+    assert "All 1 published link matches" in card
+    assert "Printed, not linked" in card
+    assert "1 to look at" in card
+
+
+def test_link_checks_say_nothing_about_empty_sections(client, conn):
+    _maker(conn, "ACMECO", "901")
+    _item(conn, "541440", manufacturer="901")
+    doc_id = _published(conn, "ACMECO")
+    _link(conn, "541440", doc_id, status="production")
+    _prints(conn, doc_id, ["541440"])
+    conn.commit()
+
+    card = _text(_links_card(client))
+    assert "to look at" not in card
+    assert "Printed, not linked" not in card
+    assert "Newer document, not linked" not in card
+    assert ("No published document prints the number of an item of its manufacturer "
+            "without being linked to it") in card
+
+
+def test_the_printed_not_linked_section_folds_after_ten_documents(client, conn):
+    _maker(conn, "ACMECO", "901")
+    docs = []
+    for i in range(12):
+        ref = f"54144{i:02d}"
+        _item(conn, ref, manufacturer="901")
+        docs.append(_published(conn, "ACMECO"))
+        _prints(conn, docs[-1], [ref])
+    conn.commit()
+
+    section = _links_card(client)
+    shown, folded = section.split("<details", 1)
+    assert shown.count('href="/documents/') == 10
+    assert folded.count('href="/documents/') == 2
+    assert "See all 12 documents" in _text(folded)
 
 
 # --------------------------------------------------------------------------- #

@@ -80,19 +80,31 @@ again* or *searching again*.
 
 ### Link checks
 
-Every time the screen opens it checks every published link against Business
-Central. Normally the card says **All N published links match the manufacturer
-Business Central gives each item**, which means nothing to do. When it finds
-something, the heading shows **N to look at** and the card names each document:
+A moment after the screen opens, this card checks every published link against
+Business Central, and every item number a published document prints. Until it
+has, it says **Checking…**. Normally the card says **All N published links
+match the manufacturer Business Central gives each item** and **No published
+document prints the number of an item of its manufacturer without being linked
+to it**, which means nothing to do. When it finds something, the heading shows
+**N to look at** and the card names each document:
 
 | Line | What it means | What you do |
 |---|---|---|
 | **N published links reach an item another manufacturer makes in Business Central** | A published document counts for an item that BC files under a different manufacturer. The line says which, and how many items. A subcontractor's document on the items of a brand that lists it (Woodpecker's on Komet's ENFILL) is not counted here | Open the document. If the item is wrong, use **Remove** on it. If BC files the item under the wrong manufacturer, tell whoever keeps BC |
 | **N published links sit under a document with no confirmed manufacturer** | A published document counts for items but no manufacturer was ever confirmed for it | Open the document and tell a developer |
+| **Newer document, not linked**: N items are printed on a newer document than their current one | A published document prints the item's number exactly, or with zeros in front, and would be the item's current document of its type: an MDR document over an MDD one, then the later issue date. A document with no issue date never counts as newer. The line names the newer document and the current one | Open the newer document, use **Add items this document covers…**, search for the number and tick the item. The newer document then becomes the item's current one |
+| **Printed, not linked**: N items are printed on a published document of their manufacturer but not linked to it | A published document that covers specific items prints the number of one of its manufacturer's items, the same or close (the chips say how close, as on **Filed, but maybe ours**), but does not count for that item. Usually the item reached Business Central after the document was read. **Already covered** means the item has a current document of this type | Open the document, use **Add items this document covers…**, search for the number and tick the item if it is the product printed. Check the name: a number with letters at the end can be another product. A line that is not ours stays on the card: there is no way yet to set it aside |
+
+The list of documents shows ten; **See all N documents** opens the rest. An item
+that is linked to the document in any way, even one a person removed or
+refused, is never listed again.
 
 It cannot see a document from the right brand but the wrong maker, such as a
 contract maker's certificate counted for the brand's whole range. That needs
-Business Central's maker field, which the system does not read yet.
+Business Central's maker field, which the system does not read yet. Nor does it
+see the numbers on a published document the system never read numbers from
+(96 text and 191 scanned documents on 14 Dec 2026), or a number the reading
+missed.
 
 ### Business Central fields
 
@@ -184,6 +196,8 @@ This is the only way into that screen from the menu.
 | **Expiring certificates** | Certificates lapsing or lapsed inside the two named windows. Same count as **Expiring** in the menu |
 | **Renewal emails to send** | Drafts nobody has marked *sent* or archived. Same count as **Renewal emails** in the menu |
 | **Failed tasks** | Work the system tried several times and gave up on. See [Failed tasks](failed.md) |
+| **Newer document, not linked** | An item printed on a published document newer than the one it counts on, but not linked to it. On the **Link checks** card |
+| **Printed, not linked** | An item printed on a published document of its manufacturer, but not linked to it. On the **Link checks** card |
 | **Filed, but maybe ours** | Documents On file, counting for no item, that print a number close to one of their manufacturer's Business Central numbers |
 | **Declarations on file** | A published Declaration of Conformity, linked to the item itself. See [Coverage gaps](coverage.md) |
 

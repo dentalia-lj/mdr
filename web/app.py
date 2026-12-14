@@ -142,7 +142,7 @@ log = logging.getLogger("dentalia.web")
 from web import access, bc_push_view, catalogue, download_links, limits, failures, item_link, item_picker, missing, onboarding, registry, scheduler_view, words
 # Aliased: `create_app` has a local `search` (a filter value) that would shadow it.
 from web import search as search_api
-from web import bc_url_card, filed_matches, link_checks, uploads
+from web import bc_url_card, filed_matches, link_checks, unlinked_items, uploads
 from web.item_docs import item_documents
 # Re-exported: the Today page and the menu counts read the Missing documents
 # list through this name (office UI redesign spec § 4 and § 7).
@@ -4809,9 +4809,8 @@ def create_app(web_cfg: Web | None = None) -> FastAPI:
         something about, the coverage headline and the week's report. It
         replaced the KPI board here on 2026-09-14; the board moved to
         `/status`, where the operator group of the menu names it "System
-        status". Link checks (2026-11-12) set every published link against the
-        manufacturer Business Central gives its item (`web/link_checks.py`).
-        "Filed, but maybe ours" (2026-11-13) lists filed documents whose
+        status". The Link checks card loads just after the page, from
+        `today_link_checks` below. "Filed, but maybe ours" (2026-11-13) lists filed documents whose
         printed numbers loosely match a BC item of their manufacturer
         (`web/filed_matches.py`).
 
@@ -4830,12 +4829,27 @@ def create_app(web_cfg: Web | None = None) -> FastAPI:
                 "drafts": _drafts_waiting(conn),
                 "failed": failures.failed_counts(conn),
                 "coverage": coverage_headline(conn),
-                "links": link_checks.check(conn),
                 "filed": filed_matches.find(conn),
                 "bcfields": bc_url_card.find(conn),
                 "weeks": _recent_weeks(),
             }
         return templates.TemplateResponse(request, "today.html", ctx)
+
+    @app.get("/today/link-checks", response_class=HTMLResponse)
+    def today_link_checks(request: Request):
+        """Today's Link checks card, which the page asks for as soon as it has
+        loaded (htmx `load`). Link checks (2026-11-12) set every published
+        link against the manufacturer Business Central gives its item
+        (`web/link_checks.py`, 25 ms); Newer document, not linked and Printed,
+        not linked (2026-12-14) list items a published document prints but is
+        not linked to (`web/unlinked_items.py`, 274-406 ms on the server, over
+        the 200 ms spec 2026-12-14-link-recheck § 5.1 allows the page). Reads
+        only."""
+        with _conn() as conn:
+            ctx = {"request": request,
+                   "links": link_checks.check(conn),
+                   "unlinked": unlinked_items.find(conn)}
+        return templates.TemplateResponse(request, "_today_links.html", ctx)
 
     @app.get("/status", response_class=HTMLResponse)
     def status_board(

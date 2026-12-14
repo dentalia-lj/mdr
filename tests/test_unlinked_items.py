@@ -16,7 +16,7 @@ from datetime import date as D
 import pytest
 
 from web import unlinked_items
-from web.filed_matches import EXACT, SUFFIX, ZEROS
+from web.filed_matches import EXACT, PREFIX, SUFFIX, ZEROS
 from web.unlinked_items import Current
 
 
@@ -315,3 +315,19 @@ def test_found_counts(conn):
     assert found.missing_items == 4
     assert len(found.newer) == 1
     assert found.problems == 5
+
+
+def test_found_counts_kinds_over_every_document_in_the_cards_order(conn):
+    """The key above the list: same number, prefix, suffix, leading zeros
+    (`filed_matches.WORDS`), kinds with no match left out."""
+    _maker(conn, "ACMECO", "901")
+    for ref in ("541440", "541441", "6050541"):
+        _item(conn, ref, "901")
+    first = _doc(conn, "ACMECO")
+    _refs(conn, first, ["0541441", "541440"])
+    second = _doc(conn, "ACMECO")
+    _refs(conn, second, ["0541"])
+
+    counts = unlinked_items.find(conn).counts
+
+    assert list(counts.items()) == [(EXACT, 1), (PREFIX, 1), (ZEROS, 1)]

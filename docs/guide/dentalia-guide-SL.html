@@ -509,7 +509,7 @@ tbody tr:last-child td{border-bottom:0}
 </tbody></table></div>
 <p>Ta števila so samo napake, ki še potrebujejo koga. Delo, ki ste ga že poslali nazaj, izpade iz njih in se na zaslonu Failed pokaže kot <em>trying again</em> ali <em>searching again</em>.</p>
 <h3 id="pages/today--link-checks">Link checks</h3>
-<p>Ob vsakem odprtju zaslon preveri vse objavljene povezave glede na Business Central. Običajno kartica pravi <strong>All N published links match the manufacturer Business Central gives each item</strong>, kar pomeni, da ni treba storiti nič. Ko kaj najde, naslov pokaže <strong>N to look at</strong>, kartica pa imenuje vsak dokument:</p>
+<p>Trenutek po odprtju zaslona ta kartica preveri vse objavljene povezave glede na Business Central in vse številke artiklov, ki jih natisne objavljen dokument. Dokler tega ne konča, piše <strong>Checking…</strong>. Običajno kartica pravi <strong>All N published links match the manufacturer Business Central gives each item</strong> in <strong>No published document prints the number of an item of its manufacturer without being linked to it</strong>, kar pomeni, da ni treba storiti nič. Ko kaj najde, naslov pokaže <strong>N to look at</strong>, kartica pa imenuje vsak dokument:</p>
 <div class="tw"><table><thead><tr>
 <th>Vrstica</th>
 <th>Kaj pomeni</th>
@@ -525,8 +525,19 @@ tbody tr:last-child td{border-bottom:0}
 <td>Objavljen dokument šteje za artikle, proizvajalec zanj pa ni bil nikoli potrjen</td>
 <td>Odprite dokument in povejte razvijalcu</td>
 </tr>
+<tr>
+<td><strong>Newer document, not linked</strong>: N artiklov je natisnjenih na novejšem dokumentu od trenutnega</td>
+<td>Objavljen dokument natisne številko artikla natanko ali z ničlami spredaj in bi bil trenutni dokument artikla te vrste: dokument MDR pred dokumentom MDD, nato kasnejši datum izdaje. Dokument brez datuma izdaje nikoli ne šteje za novejšega. Vrstica imenuje novejši in trenutni dokument</td>
+<td>Odprite novejši dokument, uporabite <strong>Add items this document covers…</strong>, poiščite številko in označite artikel. Novejši dokument nato postane trenutni dokument artikla</td>
+</tr>
+<tr>
+<td><strong>Printed, not linked</strong>: N artiklov je natisnjenih na objavljenem dokumentu njihovega proizvajalca, a z njim niso povezani</td>
+<td>Objavljen dokument, ki pokriva določene artikle, natisne številko enega od artiklov svojega proizvajalca, enako ali podobno (oznake povedo, kako podobno, kot pri <strong>Filed, but maybe ours</strong>), a za ta artikel ne šteje. Običajno je artikel prišel v Business Central po tem, ko je bil dokument prebran. <strong>Already covered</strong> pomeni, da ima artikel trenutni dokument te vrste</td>
+<td>Odprite dokument, uporabite <strong>Add items this document covers…</strong>, poiščite številko in označite artikel, če je to natisnjeni izdelek. Preverite ime: številka s črkami na koncu je lahko drug izdelek. Vrstica, ki ni naša, ostane na kartici: odstraniti je še ni mogoče</td>
+</tr>
 </tbody></table></div>
-<p>Ne vidi dokumenta prave blagovne znamke, a napačnega izdelovalca, na primer certifikata podizvajalca, ki šteje za celoten program blagovne znamke. Za to je potrebno polje izdelovalca v Business Centralu, ki ga sistem še ne bere.</p>
+<p>Seznam dokumentov jih pokaže deset; <strong>See all N documents</strong> odpre ostale. Artikel, ki je z dokumentom kakorkoli povezan, tudi če ga je nekdo odstranil ali zavrnil, se nikoli več ne navede.</p>
+<p>Ne vidi dokumenta prave blagovne znamke, a napačnega izdelovalca, na primer certifikata podizvajalca, ki šteje za celoten program blagovne znamke. Za to je potrebno polje izdelovalca v Business Centralu, ki ga sistem še ne bere. Prav tako ne vidi številk na objavljenem dokumentu, s katerega sistem številk nikoli ni prebral (96 dokumentov z besedilom in 191 skeniranih 14. 12. 2026), ali številke, ki jo je branje izpustilo.</p>
 <h3 id="pages/today--business-central-fields">Business Central fields</h3>
 <p>Prikazano le, ko je na njej kaj. Sodelavci nov artikel v Business Centralu včasih ustvarijo tako, da kopirajo kartico podobnega. Kopija obdrži povezavo izvirnega artikla do njegovih dokumentov in njegovi kljukici DoC in CE, zato Business Central trdi, da nov artikel pokrivajo dokumenti, ki jih morda nima. Tedenska sinhronizacija iz Business Centrala prebere povezavo vsakega artikla; artikel, katerega povezava kaže na drug artikel, je naveden tukaj, sistem pa zapiše nazaj njegovo lastno povezavo, DoC in CE pa kot "ne", dokler zanj nima dokumentov.</p>
 <div class="tw"><table><thead><tr>
@@ -650,6 +661,14 @@ tbody tr:last-child td{border-bottom:0}
 <tr>
 <td><strong>Failed tasks</strong></td>
 <td>Delo, ki ga je sistem večkrat poskusil in obupal. Glejte <a href="#pages/failed">Failed tasks</a></td>
+</tr>
+<tr>
+<td><strong>Newer document, not linked</strong></td>
+<td>Artikel, natisnjen na objavljenem dokumentu, novejšem od tistega, za katerega šteje, a z njim ni povezan. Na kartici <strong>Link checks</strong></td>
+</tr>
+<tr>
+<td><strong>Printed, not linked</strong></td>
+<td>Artikel, natisnjen na objavljenem dokumentu svojega proizvajalca, a z njim ni povezan. Na kartici <strong>Link checks</strong></td>
 </tr>
 <tr>
 <td><strong>Filed, but maybe ours</strong></td>

@@ -79,19 +79,31 @@ nazaj, izpade iz njih in se na zaslonu Failed pokaže kot *trying again* ali
 
 ### Link checks
 
-Ob vsakem odprtju zaslon preveri vse objavljene povezave glede na Business
-Central. Običajno kartica pravi **All N published links match the manufacturer
-Business Central gives each item**, kar pomeni, da ni treba storiti nič. Ko kaj
-najde, naslov pokaže **N to look at**, kartica pa imenuje vsak dokument:
+Trenutek po odprtju zaslona ta kartica preveri vse objavljene povezave glede na
+Business Central in vse številke artiklov, ki jih natisne objavljen dokument.
+Dokler tega ne konča, piše **Checking…**. Običajno kartica pravi **All N
+published links match the manufacturer Business Central gives each item** in
+**No published document prints the number of an item of its manufacturer
+without being linked to it**, kar pomeni, da ni treba storiti nič. Ko kaj najde,
+naslov pokaže **N to look at**, kartica pa imenuje vsak dokument:
 
 | Vrstica | Kaj pomeni | Kaj storite |
 |---|---|---|
 | **N published links reach an item another manufacturer makes in Business Central** | Objavljen dokument šteje za artikel, ki ga BC vodi pod drugim proizvajalcem. Vrstica pove, katerim in koliko artiklov. Dokument podizvajalca na artiklih znamke, ki ga našteva (Woodpeckerjev na Kometovem ENFILL), se tu ne šteje | Odprite dokument. Če je artikel napačen, na njem uporabite **Remove**. Če BC artikel vodi pod napačnim proizvajalcem, povejte tistemu, ki ureja BC |
 | **N published links sit under a document with no confirmed manufacturer** | Objavljen dokument šteje za artikle, proizvajalec zanj pa ni bil nikoli potrjen | Odprite dokument in povejte razvijalcu |
+| **Newer document, not linked**: N artiklov je natisnjenih na novejšem dokumentu od trenutnega | Objavljen dokument natisne številko artikla natanko ali z ničlami spredaj in bi bil trenutni dokument artikla te vrste: dokument MDR pred dokumentom MDD, nato kasnejši datum izdaje. Dokument brez datuma izdaje nikoli ne šteje za novejšega. Vrstica imenuje novejši in trenutni dokument | Odprite novejši dokument, uporabite **Add items this document covers…**, poiščite številko in označite artikel. Novejši dokument nato postane trenutni dokument artikla |
+| **Printed, not linked**: N artiklov je natisnjenih na objavljenem dokumentu njihovega proizvajalca, a z njim niso povezani | Objavljen dokument, ki pokriva določene artikle, natisne številko enega od artiklov svojega proizvajalca, enako ali podobno (oznake povedo, kako podobno, kot pri **Filed, but maybe ours**), a za ta artikel ne šteje. Običajno je artikel prišel v Business Central po tem, ko je bil dokument prebran. **Already covered** pomeni, da ima artikel trenutni dokument te vrste | Odprite dokument, uporabite **Add items this document covers…**, poiščite številko in označite artikel, če je to natisnjeni izdelek. Preverite ime: številka s črkami na koncu je lahko drug izdelek. Vrstica, ki ni naša, ostane na kartici: odstraniti je še ni mogoče |
+
+Seznam dokumentov jih pokaže deset; **See all N documents** odpre ostale.
+Artikel, ki je z dokumentom kakorkoli povezan, tudi če ga je nekdo odstranil ali
+zavrnil, se nikoli več ne navede.
 
 Ne vidi dokumenta prave blagovne znamke, a napačnega izdelovalca, na primer
 certifikata podizvajalca, ki šteje za celoten program blagovne znamke. Za to je
-potrebno polje izdelovalca v Business Centralu, ki ga sistem še ne bere.
+potrebno polje izdelovalca v Business Centralu, ki ga sistem še ne bere. Prav
+tako ne vidi številk na objavljenem dokumentu, s katerega sistem številk nikoli
+ni prebral (96 dokumentov z besedilom in 191 skeniranih 14. 12. 2026), ali
+številke, ki jo je branje izpustilo.
 
 ### Business Central fields
 
@@ -187,6 +199,8 @@ za vsa ostala. To je edina pot do tega zaslona iz menija.
 | **Expiring certificates** | Certifikati, ki potekajo ali so potekli znotraj obeh navedenih oken. Isto število kot **Expiring** v meniju |
 | **Renewal emails to send** | Osnutki, ki jih nihče ni označil kot *sent* ali arhiviral. Isto število kot **Renewal emails** v meniju |
 | **Failed tasks** | Delo, ki ga je sistem večkrat poskusil in obupal. Glejte [Failed tasks](failed.sl.md) |
+| **Newer document, not linked** | Artikel, natisnjen na objavljenem dokumentu, novejšem od tistega, za katerega šteje, a z njim ni povezan. Na kartici **Link checks** |
+| **Printed, not linked** | Artikel, natisnjen na objavljenem dokumentu svojega proizvajalca, a z njim ni povezan. Na kartici **Link checks** |
 | **Filed, but maybe ours** | Dokumenti s stanjem On file, ki ne štejejo za noben artikel in natisnejo številko, podobno številki njihovega proizvajalca v Business Centralu |
 | **Declarations on file** | Objavljena izjava o skladnosti, povezana s samim artiklom. Glejte [Coverage gaps](coverage.sl.md) |
 
