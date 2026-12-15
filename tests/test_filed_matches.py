@@ -35,6 +35,23 @@ from web.filed_matches import EXACT, PREFIX, SUFFIX, ZEROS
     ("151SS", "02T151SS", None, PREFIX),
     ("60111101", "11101", None, PREFIX),
     ("25002", "X-2", "60625002", PREFIX),
+    ("++J022MD0064KC003264", "003264", None, PREFIX),   # GC's barcode in front
+    # GC's newer numbers are 10 and six digits of their own (2026-12-15): doc
+    # 119 prints 10003205, Tooth Mousse, and 003205 is Fuji I. All 33 such
+    # matches on the server were another product.
+    ("10003205", "003205", None, None),
+    ("010001407", "001407", None, None),
+    ("10003205", "X-3", "003205", None),
+    ("10003205", "10003205", None, EXACT),
+    ("1000320", "00320", None, PREFIX),      # seven digits: not that shape
+    # Four characters are little to go on (2026-12-15): they have to be one
+    # piece of the BC number, with no letter attached. Shofu doc 451 prints
+    # 4-digit stone codes that ended 21 unrelated numbers.
+    ("0014", "314 6830 014", None, None),
+    ("0203", "CE0203", None, None),
+    ("0203", "X-4", "CE0203", None),
+    ("0203", "CE-0203", None, PREFIX),
+    ("30014", "314 6830 014", None, PREFIX),    # five characters may span pieces
     # one to three letters added at the end, on either side (Neodent doc 3651)
     ("135.113-ET", "135.113", None, SUFFIX),
     ("613813AN", "613813", None, SUFFIX),
@@ -200,7 +217,9 @@ def test_the_index_agrees_with_classify():
                "529397", "017", "17", "0", "0000", "606.20.110", "60620110",
                "S-tip", "STIP", "A12345", "12345",
                "135.113-ET", "135.113", "135113E", "135113ETXX", "12345AN", "1101AN",
-               "0012345AN", "ABCDEFG", "ABCDE"]
+               "0012345AN", "ABCDEFG", "ABCDE",
+               "10003205", "003205", "010003205", "1003205", "3205", "03205",
+               "314 6830 014", "0014", "30014", "CE0203", "CE-0203", "0203", "203"]
     items = [{"item_ref": n, "mfr_ref": None, "name": None,
               "k_item": filed_matches._key(n), "k_mfr": ""}
              for n in numbers]
@@ -222,7 +241,7 @@ def test_the_sql_key_is_key(conn, raw):
 @pytest.mark.parametrize("printed, item_ref, mfr_ref, want", [
     # (kind, printed head, printed match, BC head, BC match, matched on the maker's number)
     ("606.20.110", "60620110", None, (EXACT, "", "606.20.110", "", "60620110", False)),
-    ("10003274", "003274", None, (PREFIX, "10", "003274", "", "003274", False)),
+    ("K774CHE", "774CHE", None, (PREFIX, "K", "774CHE", "", "774CHE", False)),
     ("0541", "6050541", None, (PREFIX, "", "0541", "605", "0541", False)),
     ("000529397", "529397", None, (ZEROS, "000", "529397", "", "529397", False)),
     ("12792", "012792", None, (ZEROS, "", "12792", "0", "12792", False)),

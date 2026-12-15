@@ -16,7 +16,10 @@ covers..."). Four kinds, strongest first:
   upper-cased;
 * ZEROS: the same number once leading zeros are dropped as well;
 * PREFIX: one number is the other with something in front (the printed side
-  at least 4 characters, the BC side at least 5 when it is the shorter one);
+  at least 4 characters, the BC side at least 5 when it is the shorter one).
+  Two shapes are left out since 2026-12-15, when 264 matches were read against
+  their documents: GC's 10 + six digits (`_RENUMBERED`), and four characters
+  that are not a piece of their own in the BC number (`_OWN_PIECE`);
 * SUFFIX (2026-12-04): one number is the other with one to three letters added
   at the end, the number itself at least 5 characters and ending in a digit
   (Neodent prints `135.113-ET` for BC's `135.113`). The weakest: the letters
@@ -61,6 +64,14 @@ _MIN_PRINTED = 4     # printed side, when it is the shorter one of a prefix pair
 _MIN_BC = 5          # BC side, when it is the shorter one
 _MIN_STEM = 5        # the number without its suffix, on either side
 _SUFFIXED = re.compile(r"(.*[0-9])[A-Z]{1,3}")
+#: GC's newer numbers: 10 and six digits, some printed with a zero in front.
+#: The six digits are not GC's older 6-digit number: 10003205 is Tooth Mousse,
+#: 003205 is Fuji I. All 33 such matches on the server were another product.
+_RENUMBERED = re.compile(r"0?10[0-9]{6}")
+#: A raw BC number that ends in four characters of their own: nothing between
+#: them and no letter attached in front. `UP-1249` and `6050541` do; the ends
+#: of `314 6830 014` and `CE0203` do not (Shofu doc 451: 21 of 21 wrong).
+_OWN_PIECE = re.compile(r".*(?<![A-Za-z])[0-9A-Za-z]{4}[^0-9A-Za-z]*", re.S)
 
 _FILED = """
 SELECT d.doc_id, d.type, d.canonical_manufacturer AS manufacturer,
@@ -98,8 +109,15 @@ def _stem(k: str) -> str | None:
     return m[1] if m and len(m[1]) >= _MIN_STEM else None
 
 
-def _kind(p: str, b: str) -> str | None:
-    """Two normalised numbers."""
+def _tail_counts(n: int, bc: str) -> bool:
+    """May a printed number of `n` characters match the end of `bc`, a raw BC
+    number? Four characters only where they are a piece of their own."""
+    return n > _MIN_PRINTED or (n == _MIN_PRINTED and bool(_OWN_PIECE.fullmatch(bc)))
+
+
+def _kind(p: str, bc: str | None) -> str | None:
+    """A normalised printed number against a raw BC number."""
+    b = _key(bc)
     if not p or not b:
         return None
     if p == b:
@@ -107,9 +125,9 @@ def _kind(p: str, b: str) -> str | None:
     pz, bz = p.lstrip("0"), b.lstrip("0")
     if pz and pz == bz:
         return ZEROS
-    if len(p) >= _MIN_PRINTED and b.endswith(p):
+    if b.endswith(p) and _tail_counts(len(p), bc):
         return PREFIX
-    if len(b) >= _MIN_BC and p.endswith(b):
+    if len(b) >= _MIN_BC and p.endswith(b) and not _RENUMBERED.fullmatch(p):
         return PREFIX
     if _stem(p) == b or _stem(b) == p:
         return SUFFIX
@@ -120,7 +138,7 @@ def classify(printed: str, item_ref: str, mfr_ref: str | None = None) -> str | N
     """The strongest kind by which `printed` matches an item's own number or
     its manufacturer's number, or None."""
     p = _key(printed)
-    kinds = [k for k in (_kind(p, _key(item_ref)), _kind(p, _key(mfr_ref))) if k]
+    kinds = [k for k in (_kind(p, item_ref), _kind(p, mfr_ref)) if k]
     return min(kinds, key=_ORDER.get) if kinds else None
 
 
@@ -177,7 +195,7 @@ def explain(printed: str, item_ref: str, mfr_ref: str | None,
     best = None
     for bc, via_maker in ((item_ref, False), (mfr_ref, True)):
         b = _key(bc)
-        kind = _kind(p, b)
+        kind = _kind(p, bc)
         if kind and (best is None or _ORDER[kind] < _ORDER[best[0]]):
             best = (kind, bc, b, via_maker)
     if best is None:
@@ -254,7 +272,7 @@ class _Index:
             ref = it["item_ref"]
             self.names[ref] = it["name"]
             self.makers[ref] = it["mfr_ref"]
-            for b in (it["k_item"], it["k_mfr"]):
+            for b, bc in ((it["k_item"], ref), (it["k_mfr"], it["mfr_ref"])):
                 if not b:
                     continue
                 self.exact[b].add(ref)
@@ -263,7 +281,8 @@ class _Index:
                     self.zeros[bz].add(ref)
                 for i in range(1, len(b) - _MIN_PRINTED + 1):
                     tail = b[i:]
-                    if printed is None or tail in printed:
+                    if ((printed is None or tail in printed)
+                            and _tail_counts(len(tail), bc)):
                         self.tails[tail].add(ref)
                 stem = _stem(b)
                 if stem:
@@ -285,8 +304,9 @@ class _Index:
             put(self.zeros.get(p.lstrip("0"), ()), ZEROS)
         if len(p) >= _MIN_PRINTED:
             put(self.tails.get(p, ()), PREFIX)
-        for i in range(1, len(p) - _MIN_BC + 1):
-            put(self.exact.get(p[i:], ()), PREFIX)
+        if not _RENUMBERED.fullmatch(p):
+            for i in range(1, len(p) - _MIN_BC + 1):
+                put(self.exact.get(p[i:], ()), PREFIX)
         put(self.stems.get(p, ()), SUFFIX)
         stem = _stem(p)
         if stem:
