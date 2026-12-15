@@ -1,4 +1,4 @@
-"""Missing items and Newer on file (Today's Link checks card, 2026-12-14):
+"""Missing items and Newer on file (Today's Printed, not linked list, 2026-12-14):
 `web/unlinked_items.py`.
 
 A published document covering specific items prints numbers that match items

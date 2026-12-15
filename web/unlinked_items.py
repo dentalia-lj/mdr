@@ -1,4 +1,4 @@
-"""Today's Link checks card: Printed, not linked and Newer document, not linked
+"""Today's Printed, not linked list, with Newer document, not linked on top
 (2026-12-14; the spec calls them Missing items and Newer on file).
 
 A published document that covers specific items prints the numbers of the
@@ -69,6 +69,22 @@ class Missing:
     doc_type: str
     manufacturer: str
     matches: list[filed_matches.Match]    # strongest kind first, then item_ref
+    #: `filed_matches.Row`'s flag, so both lists render through one table
+    #: (`_filed_match.html`). Not asked here: these documents are published.
+    undated: bool = False
+
+    @property
+    def match(self) -> filed_matches.Match:
+        return self.matches[0]
+
+    @property
+    def kind(self) -> str:
+        return self.matches[0].kind
+
+    @property
+    def more(self) -> int:
+        """Every other item, of any kind: each one is a link to add."""
+        return len(self.matches) - 1
 
     @property
     def counts(self) -> dict[str, int]:
@@ -112,6 +128,11 @@ class Found:
     @property
     def problems(self) -> int:
         return self.missing_items + len(self.newer)
+
+    @property
+    def documents(self) -> int:
+        """How many documents the items of both parts are printed on."""
+        return len({m.doc_id for m in self.missing} | {n.doc_id for n in self.newer})
 
 
 def outranks(doc: tuple[str | None, date | None],

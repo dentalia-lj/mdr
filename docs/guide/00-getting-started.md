@@ -127,11 +127,13 @@ on: it is the button Today offers you too.
 
 ## Today
 
-The first screen you land on, and the one to come back to. Four lists, each
-with its count, one sentence and one button: documents to review, missing
-documents, expiring certificates, and renewal emails to send. Under them, up to
-three lines about work that failed, two of which you can retry with one press.
-Then the sentence **Declarations on file for X of Y medical-device items
+The first screen you land on, and the one to come back to. One tile for each kind
+of work, with its number and one line. Four open the screen where the work is
+done: documents to review, missing documents, expiring certificates, and renewal
+emails to send. The others open their list under the tiles: links to check,
+numbers printed but not linked, filed documents that may be ours, Business
+Central fields, and work that failed and that you can retry with one press. Then
+the sentence **Declarations on file for X of Y medical-device items
 (Z%)**, the figure to quote to Dentalia, with the line under it saying exactly
 what it counts. Last, the latest two weekly reports.
 
@@ -192,7 +194,7 @@ yours and which is a developer's.
 |---|---|
 | Lots of documents in Review | **Yours.** The system found things and needs decisions |
 | Things in Missing documents | **Yours**, mostly. Upload what you find, or have it search again |
-| Lines under *Failed tasks* on Today | The first two are **yours**, one button each. The third, *waiting for the developer*, is not |
+| The *Failed tasks* tile on Today | **Yours**, one button for each kind. The line *waiting for the developer* at the bottom of the page is not |
 | The health line naming a part of the system | A developer's. Report it |
 | Coverage falling | Worth asking about. Usually a supplier stopped publishing, or a new batch of products arrived with no paperwork yet |
 | A screen showing words like `C5` or `gate.apply` | Cosmetic. Ignore them — see the [glossary](glossary.md#codes-you-can-ignore) |

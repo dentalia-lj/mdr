@@ -17,11 +17,11 @@ zgolj branje. Nič od tega ne izbriše dokumenta.
 ## Vsako jutro: tri čakalne vrste, v tem vrstnem redu
 
 [Today](pages/today.sl.md) je zaslon, na katerega pridete, in je cel krog na
-eni strani: štirje seznami, vsak s svojim številom in gumbom, nato napake, ki
-jih lahko rešite, nato stavek o pokritosti in tedensko poročilo.
+eni strani: ena ploščica za vsako vrsto dela, s svojim številom, nato stavek o
+pokritosti in tedensko poročilo. Na bledi ploščici za vas ni ničesar.
 
-Sezname obdelujte v vrstnem redu, v katerem jih pokaže Today. Vsak napaja
-naslednjega, zato pomeni, da če najprej spraznite Review, v druge prispe manj
+Ploščice obdelujte v vrstnem redu, v katerem jih pokaže Today. Vsaka napaja
+naslednjo, zato pomeni, da če najprej spraznite Review, v druge prispe manj
 stvari.
 
 ### 1. Review
@@ -60,9 +60,8 @@ operaterje še vedno navaja vse tri.
 
 ### 3. Failed tasks
 
-**Številke, ki jih spremljate:** vrstice pod *Failed tasks* na Today.
-Vrstica, ki je ne vidite, je vrstica pri nič, celoten razdelek pa izgine, ko ni
-nič spodletelo.
+**Številka, ki jo spremljate:** ploščica *Failed tasks* na Today. Prikazana je
+le, ko je kaj, kar lahko pošljete znova.
 
 Opravila, ki jih je sistem večkrat poskusil in obupal, v treh vrstah. Prvi dve
 imata gumb že na Today, vse tri pa pojasnjuje

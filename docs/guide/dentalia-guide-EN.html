@@ -225,7 +225,7 @@ tbody tr:last-child td{border-bottom:0}
 <p>When supplier websites have timed out, the line says so and offers <strong>details</strong>, which opens <a href="#pages/failed">Failed tasks</a>. That one you can act on: it is the button Today offers you too.</p>
 <hr>
 <h2 id="00-getting-started--today">Today</h2>
-<p>The first screen you land on, and the one to come back to. Four lists, each with its count, one sentence and one button: documents to review, missing documents, expiring certificates, and renewal emails to send. Under them, up to three lines about work that failed, two of which you can retry with one press. Then the sentence <strong>Declarations on file for X of Y medical-device items (Z%)</strong>, the figure to quote to Dentalia, with the line under it saying exactly what it counts. Last, the latest two weekly reports.</p>
+<p>The first screen you land on, and the one to come back to. One tile for each kind of work, with its number and one line. Four open the screen where the work is done: documents to review, missing documents, expiring certificates, and renewal emails to send. The others open their list under the tiles: links to check, numbers printed but not linked, filed documents that may be ours, Business Central fields, and work that failed and that you can retry with one press. Then the sentence <strong>Declarations on file for X of Y medical-device items (Z%)</strong>, the figure to quote to Dentalia, with the line under it saying exactly what it counts. Last, the latest two weekly reports.</p>
 <p>Full instructions: <a href="#pages/today">Today</a>.</p>
 <p>The machine's own dashboard is still there as <a href="#pages/status">System status</a>, in the Operator block at the bottom of the menu. Almost nothing on it is your work.</p>
 <hr>
@@ -294,8 +294,8 @@ tbody tr:last-child td{border-bottom:0}
 <td><strong>Yours</strong>, mostly. Upload what you find, or have it search again</td>
 </tr>
 <tr>
-<td>Lines under <em>Failed tasks</em> on Today</td>
-<td>The first two are <strong>yours</strong>, one button each. The third, <em>waiting for the developer</em>, is not</td>
+<td>The <em>Failed tasks</em> tile on Today</td>
+<td><strong>Yours</strong>, one button for each kind. The line <em>waiting for the developer</em> at the bottom of the page is not</td>
 </tr>
 <tr>
 <td>The health line naming a part of the system</td>
@@ -326,8 +326,8 @@ tbody tr:last-child td{border-bottom:0}
 <p>No. Everything below is either a decision that can be made again, or reading. Nothing here deletes a document.</p>
 <hr>
 <h2 id="01-daily-work--every-morning-open-today">Every morning: open Today</h2>
-<p><a href="#pages/today">Today</a> is the screen you land on, and it is the whole round in one page: four lists, each with its count and its button, then the failures you can act on, then the coverage sentence and the week's report.</p>
-<p>Work the lists in the order Today shows them. Each one feeds the next, so clearing Review first means fewer things arrive in the others.</p>
+<p><a href="#pages/today">Today</a> is the screen you land on, and it is the whole round in one page: one tile for each kind of work, with its number, then the coverage sentence and the week's report. A pale tile has nothing for you.</p>
+<p>Work the tiles in the order Today shows them. Each one feeds the next, so clearing Review first means fewer things arrive in the others.</p>
 <h3 id="01-daily-work--1-review">1. Review</h3>
 <p><strong>The number to watch:</strong> <strong>Documents to review</strong> on Today, and the same count beside <strong>Review</strong> in the menu.</p>
 <p>Documents the system found but will not publish without you. This is the real work, and it is where your time should go.</p>
@@ -340,7 +340,7 @@ tbody tr:last-child td{border-bottom:0}
 <p>Full instructions: <a href="#pages/missing">Missing documents</a>.</p>
 <p>The other two kinds of task the system hands to a person are not on this list: a document that needs a decision waits on Review, and a task that failed for good shows under Failed. The operators' <a href="#pages/manual">Manual</a> screen still lists all three.</p>
 <h3 id="01-daily-work--3-failed-tasks">3. Failed tasks</h3>
-<p><strong>The numbers to watch:</strong> the lines under <em>Failed tasks</em> on Today. A line you cannot see is a line at zero, and the whole section disappears when nothing has failed.</p>
+<p><strong>The number to watch:</strong> the <em>Failed tasks</em> tile on Today. It is there only when there is something you can send again.</p>
 <p>Tasks the system tried repeatedly and gave up on, in three kinds. The first two have a button on Today itself; all three are explained on <a href="#pages/failed">Failed tasks</a>:</p>
 <ul>
 <li><strong>Websites that took too long.</strong> Press <strong>Try the N again</strong>. It usually works.</li>
@@ -418,7 +418,7 @@ tbody tr:last-child td{border-bottom:0}
 <h2 id="01-daily-work--what-good-looks-like">What good looks like</h2>
 <ul>
 <li>Review at or near zero most days.</li>
-<li>No <em>Failed tasks</em> section on Today at all, or only its developer line.</li>
+<li>No <em>Failed tasks</em> tile on Today.</li>
 <li>Coverage flat or rising.</li>
 <li>Nothing in Expiry that you have not either chased or decided to let go.</li>
 </ul>
@@ -432,28 +432,29 @@ tbody tr:last-child td{border-bottom:0}
 </ul></section>
 <section class="page" id="pages/today"><h1 id="pages/today--today">Today</h1>
 <p><strong>In one sentence:</strong> the screen you land on, listing everything waiting for you right now and nothing else.</p>
-<p><strong>Status:</strong> Live. Checked against the code on 2026-09-15.</p>
-<p><strong>This screen is read-only, with two exceptions</strong>: the two buttons under <em>Failed tasks</em>, which ask the system to try some work again. They are the only buttons on the page, and that is deliberate: a button here means the press changes something. Everything else is a link that just opens a list. Neither sends anything to a supplier and neither changes a document.</p>
+<p><strong>Status:</strong> Live. Checked against the code on 2026-12-15.</p>
+<p><strong>Almost everything here only opens a list.</strong> Three buttons do more: the two under <em>Failed tasks</em>, which ask the system to try some work again, and <strong>Send now</strong> under <em>Business Central fields</em>, which corrects one item in Business Central. None of them sends anything to a supplier and none changes a document.</p>
 <hr>
 <h2 id="pages/today--what-this-is">What this is</h2>
 <p>The first screen after you log in, and the one to come back to when you have finished something. It answers one question: what is waiting for me?</p>
 <p>It replaced the machine's own dashboard here on 14 September 2026. That board still exists as <a href="#pages/status">System status</a>, in the <strong>Operator</strong> block at the bottom of the menu, and almost nothing on it was ever your work.</p>
-<p>Every number on this page is counted fresh each time you open it, and every number is the same number the screen behind it shows. If Today says 34 documents are waiting for review, Review lists 34.</p>
+<p>Every number on this page is counted fresh each time you open it, and every number is the same number the screen or list behind it shows. If Today says 34 documents are waiting for review, Review lists 34. A number counts only what you can act on: what waits for a sync or for the developer is said in words.</p>
 <hr>
 <h2 id="pages/today--when-you-use-it">When you use it</h2>
 <ul>
 <li>First thing in the morning.</li>
 <li>After finishing a queue, to see what is next.</li>
-<li>When someone asks how coverage is doing: the sentence near the bottom is the figure to quote.</li>
+<li>When someone asks how coverage is doing: the sentence under the tiles is the figure to quote.</li>
 </ul>
 <hr>
 <h2 id="pages/today--before-you-start">Before you start</h2>
 <p>Nothing. Being logged in is enough.</p>
 <hr>
 <h2 id="pages/today--what-you-do">What you do</h2>
-<p>The four lists sit side by side at the top of the page, two across on a normal screen and one across on a narrow window. Each has a count, one sentence saying what it is, and one link that opens it.</p>
+<p>Every kind of work is one tile: a name, a number and one line. A tile is always in the same place, and a tile at zero turns pale. There are four across on a normal screen and two on a narrow one.</p>
+<p>The first four open the screen where the work is done:</p>
 <div class="tw"><table><thead><tr>
-<th>List</th>
+<th>Tile</th>
 <th>What is in it</th>
 <th>Opens</th>
 </tr></thead><tbody>
@@ -469,7 +470,7 @@ tbody tr:last-child td{border-bottom:0}
 </tr>
 <tr>
 <td><strong>Expiring certificates</strong></td>
-<td>Certificates that have lapsed or are about to, one line per certificate however many documents cite it. Both windows are named on the line: the next 30 days, and the last 180</td>
+<td>Certificates that have lapsed or are about to, one line per certificate however many documents cite it. Both windows are named on the tile: the next 30 days, and the last 180</td>
 <td><strong>See which</strong> → <a href="#pages/expiry">Expiry</a></td>
 </tr>
 <tr>
@@ -478,65 +479,63 @@ tbody tr:last-child td{border-bottom:0}
 <td><strong>Open drafts</strong> → <a href="#pages/drafts-out">Renewal emails</a></td>
 </tr>
 </tbody></table></div>
-<p>A list with nothing in it says <strong>Nothing waiting</strong> and keeps its link.</p>
-<hr>
-<h2 id="pages/today--what-happens-then">What happens then</h2>
-<h3 id="pages/today--failed-tasks">Failed tasks</h3>
-<p>Under the four lists, up to three lines about work that failed. <strong>A line you cannot see is a line whose count is zero</strong> — the section disappears entirely when nothing has failed.</p>
+<p>The others open their list under the tiles:</p>
 <div class="tw"><table><thead><tr>
-<th>Line</th>
-<th>What it means</th>
-<th>What you do</th>
+<th>Tile</th>
+<th>What is in it</th>
 </tr></thead><tbody>
 <tr>
-<td><strong>N supplier websites took too long to answer</strong></td>
-<td>A supplier's site was slow or unreachable</td>
-<td>Press <strong>Try the N again</strong>. It asks once, naming the number. Usually it works</td>
+<td><strong>Links to check</strong></td>
+<td>Published links that look wrong: another manufacturer's item, or a document with no confirmed manufacturer</td>
 </tr>
 <tr>
-<td><strong>N document addresses no longer work</strong></td>
-<td>The page a document used to live at is gone</td>
-<td>Press <strong>Search again</strong>. The system looks for where each document lives now</td>
+<td><strong>Printed, not linked</strong></td>
+<td>Items whose number is printed on a published document that is not linked to them</td>
 </tr>
 <tr>
-<td><strong>N technical faults are waiting for the developer</strong></td>
-<td>Something broke that retrying will not fix</td>
-<td>Nothing. <strong>What are they?</strong> opens <a href="#pages/failed">Failed tasks</a> if you want to look</td>
+<td><strong>Filed, but maybe ours</strong></td>
+<td>Documents On file that print a number close to one of ours</td>
+</tr>
+<tr>
+<td><strong>Business Central fields</strong></td>
+<td>Items whose link in Business Central points at another item</td>
+</tr>
+<tr>
+<td><strong>Failed tasks</strong></td>
+<td>Work that failed and that you can send again. Shown only when there is some</td>
 </tr>
 </tbody></table></div>
-<p>These counts are only the failures that still need someone. Work you have already sent back drops out of them and shows on the Failed screen as <em>trying again</em> or <em>searching again</em>.</p>
-<h3 id="pages/today--link-checks">Link checks</h3>
-<p>A moment after the screen opens, this card checks every published link against Business Central, and every item number a published document prints. Until it has, it says <strong>Checking…</strong>. Normally the card says <strong>All N published links match the manufacturer Business Central gives each item</strong> and <strong>No published document prints the number of an item of its manufacturer without being linked to it</strong>, which means nothing to do. When it finds something, the heading shows <strong>N to look at</strong> and the card names each document:</p>
+<p>Press <strong>Show the list</strong> to open one. Opening another closes the first; <strong>Close</strong>, or the tile again, closes it. If you open a document from a list and press Back, the list is still open. A tile with nothing to show says <strong>Nothing waiting</strong> and does not open.</p>
+<hr>
+<h2 id="pages/today--what-happens-then">What happens then</h2>
+<h3 id="pages/today--links-to-check">Links to check</h3>
+<p>The system checks every published link against Business Central each time the screen opens. Normally the tile says <strong>All N published links match their manufacturer</strong>, which means nothing to do. Otherwise the list names each document:</p>
 <div class="tw"><table><thead><tr>
-<th>Line</th>
+<th>What looks wrong</th>
 <th>What it means</th>
 <th>What you do</th>
 </tr></thead><tbody>
 <tr>
-<td><strong>N published links reach an item another manufacturer makes in Business Central</strong></td>
-<td>A published document counts for an item that BC files under a different manufacturer. The line says which, and how many items. A subcontractor's document on the items of a brand that lists it (Woodpecker's on Komet's ENFILL) is not counted here</td>
+<td><strong>N linked items belong to X in Business Central</strong></td>
+<td>A published document counts for an item that BC files under a different manufacturer. A subcontractor's document on the items of a brand that lists it (Woodpecker's on Komet's ENFILL) is not counted here</td>
 <td>Open the document. If the item is wrong, use <strong>Remove</strong> on it. If BC files the item under the wrong manufacturer, tell whoever keeps BC</td>
 </tr>
 <tr>
-<td><strong>N published links sit under a document with no confirmed manufacturer</strong></td>
+<td><strong>N items are linked, but the document has no confirmed manufacturer</strong></td>
 <td>A published document counts for items but no manufacturer was ever confirmed for it</td>
 <td>Open the document and tell a developer</td>
 </tr>
-<tr>
-<td><strong>Newer document, not linked</strong>: N items are printed on a newer document than their current one</td>
-<td>A published document prints the item's number exactly, or with zeros in front, and would be the item's current document of its type: an MDR document over an MDD one, then the later issue date. A document with no issue date never counts as newer. The line names the newer document and the current one</td>
-<td>Open the newer document and use <strong>Add items this document covers…</strong>: its picker lists the item first. Tick it, and the newer document becomes the item's current one</td>
-</tr>
-<tr>
-<td><strong>Printed, not linked</strong>: N items are printed on a published document of their manufacturer but not linked to it</td>
-<td>A published document that covers specific items prints the number of one of its manufacturer's items, the same or close (the chips say how close, as on <strong>Filed, but maybe ours</strong>), but does not count for that item. Usually the item reached Business Central after the document was read. <strong>Already covered</strong> means the item has a current document of this type</td>
-<td>Open the document and use <strong>Add items this document covers…</strong>: its picker lists these items first, under <strong>Close to a number this document prints</strong>. Tick the item if it is the product printed. Check the name: a number with letters at the end can be another product. A line that is not ours stays on the card: there is no way yet to set it aside</td>
-</tr>
 </tbody></table></div>
-<p>The list of documents shows ten; <strong>See all N documents</strong> opens the rest. An item that is linked to the document in any way, even one a person removed or refused, is never listed again.</p>
-<p>It cannot see a document from the right brand but the wrong maker, such as a contract maker's certificate counted for the brand's whole range. That needs Business Central's maker field, which the system does not read yet. Nor does it see the numbers on a published document the system never read numbers from (96 text and 191 scanned documents on 14 Dec 2026), or a number the reading missed.</p>
+<p>It cannot see a document from the right brand but the wrong maker, such as a contract maker's certificate counted for the brand's whole range. That needs Business Central's maker field, which the system does not read yet.</p>
+<h3 id="pages/today--printed-not-linked">Printed, not linked</h3>
+<p>A moment after the screen opens, this tile checks every item number a published document prints. Until it has, it says <strong>Checking…</strong>. The number is the items; the line says on how many published documents.</p>
+<p>A published document that covers specific items prints the number of one of its manufacturer's items, the same or close, but does not count for that item. Usually the item reached Business Central after the document was read. The labels say how close, as in the table under <em>Filed, but maybe ours</em> below. <strong>Already covered</strong> means the item has a current document of this type.</p>
+<p>Press <strong>Open</strong> and use <strong>Add items this document covers…</strong>: the picker lists these items first, under <strong>Close to a number this document prints</strong>. Tick the item if it is the product printed. Check the name: a number with letters at the end can be another product. A line that is not ours stays in the list: there is no way yet to set it aside.</p>
+<p><strong>Newer document, not linked</strong> comes first in the list when there is any: an item printed on a newer document than its current one. The document prints the number exactly, or with zeros in front, and would be the item's current document of its type: an MDR document over an MDD one, then the later issue date. A document with no issue date never counts as newer. Add the item, and the newer document becomes its current one.</p>
+<p>An item that is linked to the document in any way, even one a person removed or refused, is never listed again. The list does not see the numbers on a published document the system never read numbers from (96 text and 191 scanned documents on 14 Dec 2026), or a number the reading missed.</p>
 <h3 id="pages/today--business-central-fields">Business Central fields</h3>
-<p>Shown only when there is something on it. Staff sometimes create a new item in Business Central by copying the card of a similar one. The copy keeps the original item's link to its documents and its DoC and CE ticks, so Business Central says the new item is covered by documents it may not have. The weekly sync from Business Central reads every item's link; an item whose link points at another item is listed here, and the system writes its own link back, with DoC and CE as "no" while it holds no documents for it.</p>
+<p>Staff sometimes create a new item in Business Central by copying the card of a similar one. The copy keeps the original item's link to its documents and its DoC and CE ticks, so Business Central says the new item is covered by documents it may not have. The weekly sync from Business Central reads every item's link; an item whose link points at another item is listed here, and the system writes its own link back, with DoC and CE as "no" while it holds no documents for it.</p>
+<p>The number counts only the rows that need you: <strong>Refused by BC</strong> and <strong>Not sent</strong>. Rows already sent or queued are named on the line under it.</p>
 <div class="tw"><table><thead><tr>
 <th>Column</th>
 <th>What it means</th>
@@ -558,9 +557,9 @@ tbody tr:last-child td{border-bottom:0}
 <td><strong>Queued for the next push</strong>, <strong>Sent</strong>, which waits for the next sync to confirm, <strong>Refused by BC</strong> with the code, or <strong>Not sent</strong></td>
 </tr>
 </tbody></table></div>
-<p><strong>Send now</strong> sends the correction at once. A row leaves the card when the next sync reads the item's own link back from Business Central. For a wrong value the sync did not catch, use <strong>Update Business Central</strong> on the item's page.</p>
+<p><strong>Send now</strong> sends the correction at once. A row leaves the list when the next sync reads the item's own link back from Business Central. For a wrong value the sync did not catch, use <strong>Update Business Central</strong> on the item's page.</p>
 <h3 id="pages/today--filed-but-maybe-ours">Filed, but maybe ours</h3>
-<p>A document is <strong>On file</strong> when none of the article numbers it prints is a Business Central number of its manufacturer. It stays in the registry but counts for no item, and no other screen lists it. This card looks again, more loosely, and lists the documents On file that print a number the same as, or close to, a number of the same manufacturer. It only suggests: nothing changes until you add an item. When there is nothing to suggest, the card does not show.</p>
+<p>A document is <strong>On file</strong> when none of the article numbers it prints is a Business Central number of its manufacturer. It stays in the registry but counts for no item, and no other screen lists it. This list looks again, more loosely, and lists the documents On file that print a number the same as, or close to, a number of the same manufacturer. It only suggests: nothing changes until you add an item.</p>
 <p>Each row says what was printed, the Business Central item it is close to (with <strong>+N more</strong> when several items match the same way), and how close, in colour:</p>
 <div class="tw"><table><thead><tr>
 <th>Label</th>
@@ -575,7 +574,7 @@ tbody tr:last-child td{border-bottom:0}
 <tr>
 <td><strong>Prefix</strong> (amber)</td>
 <td>One number is the other with something in front: <code>0541</code> and <code>6050541</code>, <code>9331</code> and <code>UP-9331</code></td>
-<td>Probably ours: check the item name</td>
+<td>Probably ours: check the item name. GC's newer eight-digit numbers (<code>10</code> and six digits) are not matched this way: they only look like our six-digit ones</td>
 </tr>
 <tr>
 <td><strong>Suffix</strong> (purple)</td>
@@ -589,11 +588,31 @@ tbody tr:last-child td{border-bottom:0}
 </tr>
 </tbody></table></div>
 <p><strong>Already covered</strong> on a row means the item has a current document of the same type, so nothing is missing for it. When every item on a row is already covered, the document is often about another version of the product: leave it On file unless you know it is the same one.</p>
-<p>The first 12 rows show, in the order of the labels above; <strong>See all N</strong> opens the rest in place. Press <strong>Open</strong>: the document's page lists the same items above <strong>Add items this document covers…</strong>, and the picker shows them first, unticked (see <a href="#pages/documents">Documents</a>). Adding an item publishes the document, and it leaves the card. Rejecting it also takes it off. A row marked <strong>no issue date</strong> cannot take items yet: a developer has to set the date first.</p>
+<p>The first 12 documents show, in the order of the labels above; <strong>See all N documents</strong> opens the rest in place. Press <strong>Open</strong>: the document's page lists the same items above <strong>Add items this document covers…</strong>, and the picker shows them first, unticked (see <a href="#pages/documents">Documents</a>). Adding an item publishes the document, and it leaves the list. Rejecting it also takes it off. A row marked <strong>no issue date</strong> cannot take items yet: a developer has to set the date first.</p>
+<h3 id="pages/today--failed-tasks">Failed tasks</h3>
+<p>Shown only when there is something you can send again.</p>
+<div class="tw"><table><thead><tr>
+<th>Line</th>
+<th>What it means</th>
+<th>What you do</th>
+</tr></thead><tbody>
+<tr>
+<td><strong>N supplier websites took too long to answer</strong></td>
+<td>A supplier's site was slow or unreachable</td>
+<td>Press <strong>Try the N again</strong>. It asks once, naming the number. Usually it works</td>
+</tr>
+<tr>
+<td><strong>N document addresses no longer work</strong></td>
+<td>The page a document used to live at is gone</td>
+<td>Press <strong>Search again</strong>. The system looks for where each document lives now</td>
+</tr>
+</tbody></table></div>
+<p>These counts are only the failures that still need someone. Work you have already sent back drops out of them and shows on the Failed screen as <em>trying again</em> or <em>searching again</em>.</p>
+<p><strong>N technical faults are waiting for the developer</strong> is a line at the bottom of the page: something broke that retrying will not fix. Nothing to do. <strong>What are they?</strong> opens <a href="#pages/failed">Failed tasks</a> if you want to look.</p>
 <h3 id="pages/today--the-declarations-sentence">The declarations sentence</h3>
 <p><strong>Declarations on file for X of Y medical-device items (Z%)</strong> is the figure to quote to Dentalia, and the line under it says exactly what it counts: items Business Central marks as medical devices, and, where there are any, how many items BC has not classified at all and so are not counted. The link opens <a href="#pages/coverage">Coverage gaps</a>, where the <strong>No Declaration of Conformity</strong> count is always the same number.</p>
 <h3 id="pages/today--the-weeks-report">The week's report</h3>
-<p>The last card links the latest <a href="#pages/reports">weekly report</a> by name — <em>Week 37 (7–13 Sep)</em> — and the one before it, plus <strong>All weekly reports</strong> for the rest. This is the only way into that screen from the menu.</p>
+<p>The line under the sentence links the latest <a href="#pages/reports">weekly report</a> by name (<em>Week 37 (7–13 Sep)</em>) and the one before it, plus <strong>all reports</strong> for the rest. This is the only way into that screen from the menu.</p>
 <hr>
 <h2 id="pages/today--what-can-go-wrong">What can go wrong</h2>
 <div class="tw"><table><thead><tr>
@@ -660,12 +679,16 @@ tbody tr:last-child td{border-bottom:0}
 <td>Work the system tried several times and gave up on. See <a href="#pages/failed">Failed tasks</a></td>
 </tr>
 <tr>
+<td><strong>Links to check</strong></td>
+<td>Published links to an item another manufacturer makes, or under a document with no confirmed manufacturer</td>
+</tr>
+<tr>
 <td><strong>Newer document, not linked</strong></td>
-<td>An item printed on a published document newer than the one it counts on, but not linked to it. On the <strong>Link checks</strong> card</td>
+<td>An item printed on a published document newer than the one it counts on, but not linked to it. In the <strong>Printed, not linked</strong> list</td>
 </tr>
 <tr>
 <td><strong>Printed, not linked</strong></td>
-<td>An item printed on a published document of its manufacturer, but not linked to it. On the <strong>Link checks</strong> card</td>
+<td>An item printed on a published document of its manufacturer, but not linked to it</td>
 </tr>
 <tr>
 <td><strong>Filed, but maybe ours</strong></td>

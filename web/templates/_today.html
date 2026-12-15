@@ -1,0 +1,57 @@
+{#- Today's board (2026-12-15, mockup docs/superpowers/specs/2026-12-15-today-
+    layout-mockup.html, variant A): the pieces `today.html` and the late
+    `_today_printed.html` share. A tile is one number and one line. It is a
+    link when the work is on a page of its own, a button when its list opens
+    under the board, and a plain block when there is no list to open. Opening
+    and closing is `static/today.js`. -#}
+
+{% macro head(title, n) -%}
+<span class="tile-h">{{ title }} <span class="today-n">{{ n | num }}</span></span>
+{%- endmacro %}
+
+{% macro page_tile(name, title, n, href, go) -%}
+<a class="card tile{{ "" if n else " tile-zero" }}" id="tile-{{ name }}" href="{{ href }}">
+    {{ head(title, n) }}
+    <span class="hint">{{ caller() }}</span>
+    <span class="tile-go">{{ go }} &rarr;</span>
+  </a>
+{%- endmacro %}
+
+{% macro list_tile(name, title, n, has_list, open) -%}
+{% if has_list -%}
+<button type="button" class="card tile{{ "" if n else " tile-zero" }}" id="tile-{{ name }}" data-list="{{ name }}" aria-controls="today-{{ name }}" aria-expanded="{{ "true" if open == name else "false" }}">
+    {{ head(title, n) }}
+    <span class="hint">{{ caller() }}</span>
+    <span class="tile-go"><span class="t-closed">Show the list</span><span class="t-open">Hide the list</span></span>
+  </button>
+{%- else -%}
+<div class="card tile tile-zero" id="tile-{{ name }}">
+    {{ head(title, n) }}
+    <span class="hint">{{ caller() }}</span>
+  </div>
+{%- endif %}
+{%- endmacro %}
+
+{#- The attributes and the heading of a list. -#}
+{% macro list_attrs(name, open) -%}
+class="card work" id="today-{{ name }}" aria-labelledby="today-{{ name }}-h"{{ "" if open == name else " hidden" }}
+{%- endmacro %}
+
+{% macro list_head(name, title, count) -%}
+<div class="work-head">
+    <h2 id="today-{{ name }}-h">{{ title }} <span class="work-n">{{ count }}</span></h2>
+    <button type="button" class="linkbtn" data-list-close>Close</button>
+  </div>
+{%- endmacro %}
+
+{% macro some(n, word) -%}{{ n | num }} {{ word }}{{ "" if n == 1 else "s" }}{%- endmacro %}
+
+{#- Printed, not linked while its answer is on the way. `data-lazy` and
+    `data-lazy-status` are how base.html's `explain` finds where to say that
+    the load failed. The slot is where the list lands. -#}
+{% macro printed_waiting(open) -%}
+<div class="card tile" id="tile-printed" hx-get="/today/printed{{ "?open=printed" if open == "printed" }}" hx-trigger="load" hx-swap="outerHTML" data-lazy>
+    <span class="tile-h">Printed, not linked</span>
+    <span class="hint" data-lazy-status>Checking…</span>
+  </div>
+{%- endmacro %}

@@ -225,7 +225,7 @@ tbody tr:last-child td{border-bottom:0}
 <p>Kadar so spletne strani dobaviteljev potekle v časovni omejitvi, vrstica to pove in ponudi <strong>details</strong>, kar odpre <a href="#pages/failed">Failed tasks</a>. To pa lahko rešite: isti gumb vam ponudi tudi Today.</p>
 <hr>
 <h2 id="00-getting-started--today">Today</h2>
-<p>Prvi zaslon, na katerega pridete, in tisti, na katerega se vračate. Štirje seznami, vsak s svojim številom, enim stavkom in enim gumbom: dokumenti za pregled, manjkajoči dokumenti, certifikati pred potekom in dopisi za podaljšanje. Pod njimi do tri vrstice o delu, ki ni uspelo; dve od njih lahko ponovite z enim pritiskom. Nato stavek <strong>Declarations on file for X of Y medical-device items (Z%)</strong>, številka, ki jo navedete Dentalii, z vrstico pod njo, ki pove točno, kaj šteje. Na koncu zadnji dve tedenski poročili.</p>
+<p>Prvi zaslon, na katerega pridete, in tisti, na katerega se vračate. Ena ploščica za vsako vrsto dela, s svojim številom in eno vrstico. Štiri odprejo zaslon, kjer se delo opravi: dokumenti za pregled, manjkajoči dokumenti, certifikati pred potekom in dopisi za podaljšanje. Druge odprejo svoj seznam pod ploščicami: povezave za preverjanje, natisnjene, a nepovezane številke, dokumenti, ki so morda naši, polja v Business Centralu in delo, ki ni uspelo in ga lahko ponovite z enim pritiskom. Nato stavek <strong>Declarations on file for X of Y medical-device items (Z%)</strong>, številka, ki jo navedete Dentalii, z vrstico pod njo, ki pove točno, kaj šteje. Na koncu zadnji dve tedenski poročili.</p>
 <p>Celotna navodila: <a href="#pages/today">Today</a>.</p>
 <p>Nadzorna plošča stroja je še vedno tu kot <a href="#pages/status">System status</a>, v bloku Operator na dnu menija. Skoraj nič na njej ni vaše delo.</p>
 <hr>
@@ -294,8 +294,8 @@ tbody tr:last-child td{border-bottom:0}
 <td>Večinoma <strong>vaš</strong>. Naložite, kar najdete, ali naročite ponovno iskanje</td>
 </tr>
 <tr>
-<td>Vrstice pod <em>Failed tasks</em> na Today</td>
-<td>Prvi dve sta <strong>vaši</strong>, vsaka z enim gumbom. Tretja, <em>waiting for the developer</em>, ni</td>
+<td>Ploščica <em>Failed tasks</em> na Today</td>
+<td><strong>Vaša</strong>, po en gumb za vsako vrsto. Vrstica <em>waiting for the developer</em> na dnu strani ni</td>
 </tr>
 <tr>
 <td>Vrstica o zdravju, ki navede del sistema</td>
@@ -326,8 +326,8 @@ tbody tr:last-child td{border-bottom:0}
 <p>Ne. Vse spodaj je bodisi odločitev, ki jo lahko sprejmete znova, bodisi zgolj branje. Nič od tega ne izbriše dokumenta.</p>
 <hr>
 <h2 id="01-daily-work--vsako-jutro-tri-čakalne-vrste-v-tem-vrstnem-redu">Vsako jutro: tri čakalne vrste, v tem vrstnem redu</h2>
-<p><a href="#pages/today">Today</a> je zaslon, na katerega pridete, in je cel krog na eni strani: štirje seznami, vsak s svojim številom in gumbom, nato napake, ki jih lahko rešite, nato stavek o pokritosti in tedensko poročilo.</p>
-<p>Sezname obdelujte v vrstnem redu, v katerem jih pokaže Today. Vsak napaja naslednjega, zato pomeni, da če najprej spraznite Review, v druge prispe manj stvari.</p>
+<p><a href="#pages/today">Today</a> je zaslon, na katerega pridete, in je cel krog na eni strani: ena ploščica za vsako vrsto dela, s svojim številom, nato stavek o pokritosti in tedensko poročilo. Na bledi ploščici za vas ni ničesar.</p>
+<p>Ploščice obdelujte v vrstnem redu, v katerem jih pokaže Today. Vsaka napaja naslednjo, zato pomeni, da če najprej spraznite Review, v druge prispe manj stvari.</p>
 <h3 id="01-daily-work--1-review">1. Review</h3>
 <p><strong>Številka, ki jo spremljate:</strong> <strong>Documents to review</strong> na Today in isto število ob <strong>Review</strong> v meniju.</p>
 <p>Dokumenti, ki jih je sistem našel, a jih brez vas ne bo objavil. To je pravo delo in tja naj gre vaš čas.</p>
@@ -340,7 +340,7 @@ tbody tr:last-child td{border-bottom:0}
 <p>Podrobna navodila: <a href="#pages/missing">Missing documents</a>.</p>
 <p>Drugi dve vrsti opravil, ki jih sistem preda človeku, nista na tem seznamu: dokument, ki potrebuje odločitev, čaka na Review, opravilo, ki je dokončno spodletelo, pa je pod Failed. Zaslon <a href="#pages/manual">Manual</a> za operaterje še vedno navaja vse tri.</p>
 <h3 id="01-daily-work--3-failed-tasks">3. Failed tasks</h3>
-<p><strong>Številke, ki jih spremljate:</strong> vrstice pod <em>Failed tasks</em> na Today. Vrstica, ki je ne vidite, je vrstica pri nič, celoten razdelek pa izgine, ko ni nič spodletelo.</p>
+<p><strong>Številka, ki jo spremljate:</strong> ploščica <em>Failed tasks</em> na Today. Prikazana je le, ko je kaj, kar lahko pošljete znova.</p>
 <p>Opravila, ki jih je sistem večkrat poskusil in obupal, v treh vrstah. Prvi dve imata gumb že na Today, vse tri pa pojasnjuje <a href="#pages/failed">Failed tasks</a>:</p>
 <ul>
 <li><strong>Websites that took too long.</strong> Pritisnite <strong>Try the N again</strong>. Običajno uspe.</li>
@@ -432,8 +432,8 @@ tbody tr:last-child td{border-bottom:0}
 </ul></section>
 <section class="page" id="pages/today"><h1 id="pages/today--today">Today</h1>
 <p><strong>V enem stavku:</strong> zaslon, na katerem pristanete, in na njem vse, kar trenutno čaka na vas, in nič drugega.</p>
-<p><strong>Stanje:</strong> Deluje. Preverjeno po kodi 15. 9. 2026.</p>
-<p><strong>Ta zaslon je samo za branje, z dvema izjemama</strong>: gumba pod <em>Failed tasks</em>, ki sistem prosita, naj neko delo poskusi znova. Nobeden ne pošlje ničesar dobavitelju in nobeden ne spremeni dokumenta. To sta edina gumba na strani, in to namenoma: gumb tukaj pomeni, da pritisk nekaj spremeni. Vse drugo je povezava, ki le odpre seznam.</p>
+<p><strong>Stanje:</strong> Deluje. Preverjeno po kodi 15. 12. 2026.</p>
+<p><strong>Skoraj vse tukaj le odpre seznam.</strong> Več naredijo trije gumbi: dva pod <em>Failed tasks</em>, ki sistem prosita, naj neko delo poskusi znova, in <strong>Send now</strong> pod <em>Business Central fields</em>, ki popravi en artikel v Business Centralu. Nobeden ne pošlje ničesar dobavitelju in nobeden ne spremeni dokumenta.</p>
 <hr>
 <h2 id="pages/today--kaj-je-to">Kaj je to</h2>
 <p>Prvi zaslon po prijavi in tisti, na katerega se vrnete, ko nekaj končate. Odgovarja na eno vprašanje: kaj čaka name?</p>
@@ -441,23 +441,24 @@ tbody tr:last-child td{border-bottom:0}
 <li>septembra 2026 je nadomestil nadzorno ploščo sistema. Ta še vedno obstaja</li>
 </ol>
 <p>kot <a href="#pages/status">System status</a>, v bloku <strong>Operator</strong> na dnu menija, in skoraj nič na njej ni bilo kdaj vaše delo.</p>
-<p>Vsaka številka na tej strani se prešteje znova, vsakič ko stran odprete, in vsaka je ista številka, kot jo pokaže zaslon za njo. Če Today pravi, da 34 dokumentov čaka na pregled, jih Review našteje 34.</p>
+<p>Vsaka številka na tej strani se prešteje znova, vsakič ko stran odprete, in vsaka je ista številka, kot jo pokaže zaslon ali seznam za njo. Če Today pravi, da 34 dokumentov čaka na pregled, jih Review našteje 34. Številka šteje samo tisto, kar lahko rešite vi: kar čaka na sinhronizacijo ali na razvijalca, je povedano z besedami.</p>
 <hr>
 <h2 id="pages/today--kdaj-to-uporabite">Kdaj to uporabite</h2>
 <ul>
 <li>Prva stvar zjutraj.</li>
 <li>Ko končate eno vrsto in želite videti, kaj je naslednje.</li>
-<li>Ko kdo vpraša, kako gre pokritost: stavek pri dnu je številka za navedbo.</li>
+<li>Ko kdo vpraša, kako gre pokritost: stavek pod ploščicami je številka za navedbo.</li>
 </ul>
 <hr>
 <h2 id="pages/today--preden-začnete">Preden začnete</h2>
 <p>Nič. Dovolj je, da ste prijavljeni.</p>
 <hr>
 <h2 id="pages/today--kaj-storite">Kaj storite</h2>
-<p>Štirje seznami so na vrhu strani drug ob drugem, na običajnem zaslonu dva v vrsti, na ozkem oknu pa eden. Vsak ima število, en stavek, kaj to je, in eno povezavo, ki ga odpre.</p>
+<p>Vsaka vrsta dela je ena ploščica: ime, številka in ena vrstica. Ploščica je vedno na istem mestu, ploščica s številom nič pa zbledi. Na običajnem zaslonu so štiri v vrsti, na ozkem dve.</p>
+<p>Prve štiri odprejo zaslon, kjer se delo opravi:</p>
 <div class="tw"><table><thead><tr>
-<th>Seznam</th>
-<th>Kaj je v njem</th>
+<th>Ploščica</th>
+<th>Kaj je v njej</th>
 <th>Odpre</th>
 </tr></thead><tbody>
 <tr>
@@ -472,7 +473,7 @@ tbody tr:last-child td{border-bottom:0}
 </tr>
 <tr>
 <td><strong>Expiring certificates</strong></td>
-<td>Certifikati, ki so potekli ali bodo kmalu potekli; ena vrstica na certifikat, ne glede na to, koliko dokumentov se nanj sklicuje. Obe okni sta navedeni v vrstici: naslednjih 30 dni in zadnjih 180</td>
+<td>Certifikati, ki so potekli ali bodo kmalu potekli; ena vrstica na certifikat, ne glede na to, koliko dokumentov se nanj sklicuje. Obe okni sta navedeni na ploščici: naslednjih 30 dni in zadnjih 180</td>
 <td><strong>See which</strong> → <a href="#pages/expiry">Expiry</a></td>
 </tr>
 <tr>
@@ -481,65 +482,63 @@ tbody tr:last-child td{border-bottom:0}
 <td><strong>Open drafts</strong> → <a href="#pages/drafts-out">Renewal emails</a></td>
 </tr>
 </tbody></table></div>
-<p>Seznam, na katerem ni ničesar, pove <strong>Nothing waiting</strong> in obdrži svojo povezavo.</p>
-<hr>
-<h2 id="pages/today--kaj-se-zgodi-nato">Kaj se zgodi nato</h2>
-<h3 id="pages/today--failed-tasks">Failed tasks</h3>
-<p>Pod štirimi seznami so do tri vrstice o delu, ki ni uspelo. <strong>Vrstica, ki je ne vidite, je vrstica s številom nič</strong> — celoten razdelek izgine, ko ni nič spodletelo.</p>
+<p>Druge odprejo svoj seznam pod ploščicami:</p>
 <div class="tw"><table><thead><tr>
-<th>Vrstica</th>
-<th>Kaj pomeni</th>
-<th>Kaj storite</th>
+<th>Ploščica</th>
+<th>Kaj je v njej</th>
 </tr></thead><tbody>
 <tr>
-<td><strong>N supplier websites took too long to answer</strong></td>
-<td>Stran dobavitelja je bila počasna ali nedosegljiva</td>
-<td>Pritisnite <strong>Try the N again</strong>. Vpraša enkrat in navede število. Običajno uspe</td>
+<td><strong>Links to check</strong></td>
+<td>Objavljene povezave, ki so videti napačne: artikel drugega proizvajalca ali dokument brez potrjenega proizvajalca</td>
 </tr>
 <tr>
-<td><strong>N document addresses no longer work</strong></td>
-<td>Naslova, na katerem je dokument prej živel, ni več</td>
-<td>Pritisnite <strong>Search again</strong>. Sistem poišče, kje dokument živi zdaj</td>
+<td><strong>Printed, not linked</strong></td>
+<td>Artikli, katerih številka je natisnjena na objavljenem dokumentu, ki z njimi ni povezan</td>
 </tr>
 <tr>
-<td><strong>N technical faults are waiting for the developer</strong></td>
-<td>Nekaj se je pokvarilo in ponovni poskus tega ne popravi</td>
-<td>Nič. <strong>What are they?</strong> odpre <a href="#pages/failed">Failed tasks</a>, če želite pogledati</td>
+<td><strong>Filed, but maybe ours</strong></td>
+<td>Dokumenti On file, ki natisnejo številko, podobno eni od naših</td>
+</tr>
+<tr>
+<td><strong>Business Central fields</strong></td>
+<td>Artikli, katerih povezava v Business Centralu kaže na drug artikel</td>
+</tr>
+<tr>
+<td><strong>Failed tasks</strong></td>
+<td>Delo, ki ni uspelo in ga lahko pošljete znova. Prikazano le, ko kaj takega je</td>
 </tr>
 </tbody></table></div>
-<p>Ta števila so samo napake, ki še potrebujejo koga. Delo, ki ste ga že poslali nazaj, izpade iz njih in se na zaslonu Failed pokaže kot <em>trying again</em> ali <em>searching again</em>.</p>
-<h3 id="pages/today--link-checks">Link checks</h3>
-<p>Trenutek po odprtju zaslona ta kartica preveri vse objavljene povezave glede na Business Central in vse številke artiklov, ki jih natisne objavljen dokument. Dokler tega ne konča, piše <strong>Checking…</strong>. Običajno kartica pravi <strong>All N published links match the manufacturer Business Central gives each item</strong> in <strong>No published document prints the number of an item of its manufacturer without being linked to it</strong>, kar pomeni, da ni treba storiti nič. Ko kaj najde, naslov pokaže <strong>N to look at</strong>, kartica pa imenuje vsak dokument:</p>
+<p>Seznam odprete z <strong>Show the list</strong>. Ko odprete drugega, se prvi zapre; zaprete ga s <strong>Close</strong> ali s ponovnim klikom na ploščico. Če iz seznama odprete dokument in pritisnete Nazaj, je seznam še odprt. Ploščica, ki nima česa pokazati, pove <strong>Nothing waiting</strong> in se ne odpre.</p>
+<hr>
+<h2 id="pages/today--kaj-se-zgodi-nato">Kaj se zgodi nato</h2>
+<h3 id="pages/today--links-to-check">Links to check</h3>
+<p>Sistem ob vsakem odprtju zaslona preveri vse objavljene povezave glede na Business Central. Običajno ploščica pravi <strong>All N published links match their manufacturer</strong>, kar pomeni, da ni treba storiti nič. Sicer seznam imenuje vsak dokument:</p>
 <div class="tw"><table><thead><tr>
-<th>Vrstica</th>
+<th>Kaj je videti narobe</th>
 <th>Kaj pomeni</th>
 <th>Kaj storite</th>
 </tr></thead><tbody>
 <tr>
-<td><strong>N published links reach an item another manufacturer makes in Business Central</strong></td>
-<td>Objavljen dokument šteje za artikel, ki ga BC vodi pod drugim proizvajalcem. Vrstica pove, katerim in koliko artiklov. Dokument podizvajalca na artiklih znamke, ki ga našteva (Woodpeckerjev na Kometovem ENFILL), se tu ne šteje</td>
+<td><strong>N linked items belong to X in Business Central</strong></td>
+<td>Objavljen dokument šteje za artikel, ki ga BC vodi pod drugim proizvajalcem. Dokument podizvajalca na artiklih znamke, ki ga našteva (Woodpeckerjev na Kometovem ENFILL), se tu ne šteje</td>
 <td>Odprite dokument. Če je artikel napačen, na njem uporabite <strong>Remove</strong>. Če BC artikel vodi pod napačnim proizvajalcem, povejte tistemu, ki ureja BC</td>
 </tr>
 <tr>
-<td><strong>N published links sit under a document with no confirmed manufacturer</strong></td>
+<td><strong>N items are linked, but the document has no confirmed manufacturer</strong></td>
 <td>Objavljen dokument šteje za artikle, proizvajalec zanj pa ni bil nikoli potrjen</td>
 <td>Odprite dokument in povejte razvijalcu</td>
 </tr>
-<tr>
-<td><strong>Newer document, not linked</strong>: N artiklov je natisnjenih na novejšem dokumentu od trenutnega</td>
-<td>Objavljen dokument natisne številko artikla natanko ali z ničlami spredaj in bi bil trenutni dokument artikla te vrste: dokument MDR pred dokumentom MDD, nato kasnejši datum izdaje. Dokument brez datuma izdaje nikoli ne šteje za novejšega. Vrstica imenuje novejši in trenutni dokument</td>
-<td>Odprite novejši dokument in uporabite <strong>Add items this document covers…</strong>: izbirnik artikel navede prvega. Označite ga in novejši dokument postane trenutni dokument artikla</td>
-</tr>
-<tr>
-<td><strong>Printed, not linked</strong>: N artiklov je natisnjenih na objavljenem dokumentu njihovega proizvajalca, a z njim niso povezani</td>
-<td>Objavljen dokument, ki pokriva določene artikle, natisne številko enega od artiklov svojega proizvajalca, enako ali podobno (oznake povedo, kako podobno, kot pri <strong>Filed, but maybe ours</strong>), a za ta artikel ne šteje. Običajno je artikel prišel v Business Central po tem, ko je bil dokument prebran. <strong>Already covered</strong> pomeni, da ima artikel trenutni dokument te vrste</td>
-<td>Odprite dokument in uporabite <strong>Add items this document covers…</strong>: izbirnik te artikle navede prve, pod <strong>Close to a number this document prints</strong>. Označite artikel, če je to natisnjeni izdelek. Preverite ime: številka s črkami na koncu je lahko drug izdelek. Vrstica, ki ni naša, ostane na kartici: odstraniti je še ni mogoče</td>
-</tr>
 </tbody></table></div>
-<p>Seznam dokumentov jih pokaže deset; <strong>See all N documents</strong> odpre ostale. Artikel, ki je z dokumentom kakorkoli povezan, tudi če ga je nekdo odstranil ali zavrnil, se nikoli več ne navede.</p>
-<p>Ne vidi dokumenta prave blagovne znamke, a napačnega izdelovalca, na primer certifikata podizvajalca, ki šteje za celoten program blagovne znamke. Za to je potrebno polje izdelovalca v Business Centralu, ki ga sistem še ne bere. Prav tako ne vidi številk na objavljenem dokumentu, s katerega sistem številk nikoli ni prebral (96 dokumentov z besedilom in 191 skeniranih 14. 12. 2026), ali številke, ki jo je branje izpustilo.</p>
+<p>Ne vidi dokumenta prave blagovne znamke, a napačnega izdelovalca, na primer certifikata podizvajalca, ki šteje za celoten program blagovne znamke. Za to je potrebno polje izdelovalca v Business Centralu, ki ga sistem še ne bere.</p>
+<h3 id="pages/today--printed-not-linked">Printed, not linked</h3>
+<p>Trenutek po odprtju zaslona ta ploščica preveri vse številke artiklov, ki jih natisne objavljen dokument. Dokler tega ne konča, piše <strong>Checking…</strong>. Številka so artikli; vrstica pove, na koliko objavljenih dokumentih.</p>
+<p>Objavljen dokument, ki pokriva določene artikle, natisne številko enega od artiklov svojega proizvajalca, enako ali podobno, a za ta artikel ne šteje. Običajno je artikel prišel v Business Central po tem, ko je bil dokument prebran. Oznake povedo, kako podobna je številka, kot v tabeli pod <em>Filed, but maybe ours</em> spodaj. <strong>Already covered</strong> pomeni, da ima artikel trenutni dokument te vrste.</p>
+<p>Pritisnite <strong>Open</strong> in uporabite <strong>Add items this document covers…</strong>: izbirnik te artikle navede prve, pod <strong>Close to a number this document prints</strong>. Označite artikel, če je to natisnjeni izdelek. Preverite ime: številka s črkami na koncu je lahko drug izdelek. Vrstica, ki ni naša, ostane na seznamu: odstraniti je še ni mogoče.</p>
+<p><strong>Newer document, not linked</strong> je na seznamu prvi, kadar kaj takega je: artikel, natisnjen na novejšem dokumentu od svojega trenutnega. Dokument natisne številko natanko ali z ničlami spredaj in bi bil trenutni dokument artikla te vrste: dokument MDR pred dokumentom MDD, nato kasnejši datum izdaje. Dokument brez datuma izdaje nikoli ne šteje za novejšega. Dodajte artikel in novejši dokument postane njegov trenutni dokument.</p>
+<p>Artikel, ki je z dokumentom kakorkoli povezan, tudi če ga je nekdo odstranil ali zavrnil, se nikoli več ne navede. Seznam ne vidi številk na objavljenem dokumentu, s katerega sistem številk nikoli ni prebral (96 dokumentov z besedilom in 191 skeniranih 14. 12. 2026), ali številke, ki jo je branje izpustilo.</p>
 <h3 id="pages/today--business-central-fields">Business Central fields</h3>
-<p>Prikazano le, ko je na njej kaj. Sodelavci nov artikel v Business Centralu včasih ustvarijo tako, da kopirajo kartico podobnega. Kopija obdrži povezavo izvirnega artikla do njegovih dokumentov in njegovi kljukici DoC in CE, zato Business Central trdi, da nov artikel pokrivajo dokumenti, ki jih morda nima. Tedenska sinhronizacija iz Business Centrala prebere povezavo vsakega artikla; artikel, katerega povezava kaže na drug artikel, je naveden tukaj, sistem pa zapiše nazaj njegovo lastno povezavo, DoC in CE pa kot "ne", dokler zanj nima dokumentov.</p>
+<p>Sodelavci nov artikel v Business Centralu včasih ustvarijo tako, da kopirajo kartico podobnega. Kopija obdrži povezavo izvirnega artikla do njegovih dokumentov in njegovi kljukici DoC in CE, zato Business Central trdi, da nov artikel pokrivajo dokumenti, ki jih morda nima. Tedenska sinhronizacija iz Business Centrala prebere povezavo vsakega artikla; artikel, katerega povezava kaže na drug artikel, je naveden tukaj, sistem pa zapiše nazaj njegovo lastno povezavo, DoC in CE pa kot "ne", dokler zanj nima dokumentov.</p>
+<p>Številka šteje samo vrstice, ki potrebujejo vas: <strong>Refused by BC</strong> in <strong>Not sent</strong>. Že poslane vrstice in tiste v vrsti so navedene v vrstici pod njo.</p>
 <div class="tw"><table><thead><tr>
 <th>Stolpec</th>
 <th>Kaj pomeni</th>
@@ -561,9 +560,9 @@ tbody tr:last-child td{border-bottom:0}
 <td><strong>Queued for the next push</strong> (v vrsti), <strong>Sent</strong> (poslano, čaka, da naslednja sinhronizacija potrdi), <strong>Refused by BC</strong> s kodo (zavrnjeno) ali <strong>Not sent</strong> (ni poslano)</td>
 </tr>
 </tbody></table></div>
-<p><strong>Send now</strong> popravek pošlje takoj. Vrstica izgine s kartice, ko naslednja sinhronizacija iz Business Centrala prebere lastno povezavo artikla. Za napačno vrednost, ki je sinhronizacija ni ujela, uporabite <strong>Update Business Central</strong> na strani artikla.</p>
+<p><strong>Send now</strong> popravek pošlje takoj. Vrstica izgine s seznama, ko naslednja sinhronizacija iz Business Centrala prebere lastno povezavo artikla. Za napačno vrednost, ki je sinhronizacija ni ujela, uporabite <strong>Update Business Central</strong> na strani artikla.</p>
 <h3 id="pages/today--filed-but-maybe-ours">Filed, but maybe ours</h3>
-<p>Dokument dobi stanje <strong>On file</strong>, kadar nobena od kataloških številk, ki jih natisne, ni številka njegovega proizvajalca v Business Centralu. Ostane v registru, a ne šteje za noben artikel, in noben drug zaslon ga ne navaja. Ta kartica pogleda znova, ohlapneje, in navede dokumente On file, ki natisnejo številko, enako ali podobno številki istega proizvajalca. Samo predlaga: nič se ne spremeni, dokler ne dodate artikla. Kadar ni ničesar za predlagati, se kartica ne prikaže.</p>
+<p>Dokument dobi stanje <strong>On file</strong>, kadar nobena od kataloških številk, ki jih natisne, ni številka njegovega proizvajalca v Business Centralu. Ostane v registru, a ne šteje za noben artikel, in noben drug zaslon ga ne navaja. Ta seznam pogleda znova, ohlapneje, in navede dokumente On file, ki natisnejo številko, enako ali podobno številki istega proizvajalca. Samo predlaga: nič se ne spremeni, dokler ne dodate artikla.</p>
 <p>Vsaka vrstica pove, kaj je natisnjeno, kateremu artiklu v Business Centralu je podobno (z <strong>+N more</strong>, kadar se enako ujema več artiklov) in kako podobno, z barvo:</p>
 <div class="tw"><table><thead><tr>
 <th>Oznaka</th>
@@ -578,7 +577,7 @@ tbody tr:last-child td{border-bottom:0}
 <tr>
 <td><strong>Prefix</strong> (oranžna)</td>
 <td>Ena številka je druga z nečim spredaj: <code>0541</code> in <code>6050541</code>, <code>9331</code> in <code>UP-9331</code></td>
-<td>Verjetno naš: preverite ime artikla</td>
+<td>Verjetno naš: preverite ime artikla. Novejše osemmestne številke proizvajalca GC (<code>10</code> in šest števk) se tako ne primerjajo: našim šestmestnim so podobne le na videz</td>
 </tr>
 <tr>
 <td><strong>Suffix</strong> (vijolična)</td>
@@ -592,11 +591,31 @@ tbody tr:last-child td{border-bottom:0}
 </tr>
 </tbody></table></div>
 <p>Napis <strong>already covered</strong> v vrstici pomeni, da artikel že ima veljaven dokument iste vrste, torej mu nič ne manjka. Kadar so pokriti vsi artikli v vrstici, se dokument pogosto nanaša na drugo različico izdelka: pustite ga v stanju On file, razen če veste, da gre za isti izdelek.</p>
-<p>Prikaže se prvih 12 vrstic, v vrstnem redu oznak zgoraj; <strong>See all N</strong> odpre ostale na mestu. Pritisnite <strong>Open</strong>: stran dokumenta navede iste artikle nad <strong>Add items this document covers…</strong>, izbirnik pa jih pokaže prve, neoznačene (glejte <a href="#pages/documents">Documents</a>). Dodan artikel dokument objavi in ta izgine s kartice. Tudi zavrnitev ga odstrani. Vrstici z oznako <strong>no issue date</strong> artiklov še ni mogoče dodati: razvijalec mora najprej nastaviti datum.</p>
+<p>Prikaže se prvih 12 dokumentov, v vrstnem redu oznak zgoraj; <strong>See all N documents</strong> odpre ostale na mestu. Pritisnite <strong>Open</strong>: stran dokumenta navede iste artikle nad <strong>Add items this document covers…</strong>, izbirnik pa jih pokaže prve, neoznačene (glejte <a href="#pages/documents">Documents</a>). Dodan artikel dokument objavi in ta izgine s seznama. Tudi zavrnitev ga odstrani. Vrstici z oznako <strong>no issue date</strong> artiklov še ni mogoče dodati: razvijalec mora najprej nastaviti datum.</p>
+<h3 id="pages/today--failed-tasks">Failed tasks</h3>
+<p>Prikazano le, ko je kaj, kar lahko pošljete znova.</p>
+<div class="tw"><table><thead><tr>
+<th>Vrstica</th>
+<th>Kaj pomeni</th>
+<th>Kaj storite</th>
+</tr></thead><tbody>
+<tr>
+<td><strong>N supplier websites took too long to answer</strong></td>
+<td>Stran dobavitelja je bila počasna ali nedosegljiva</td>
+<td>Pritisnite <strong>Try the N again</strong>. Vpraša enkrat in navede število. Običajno uspe</td>
+</tr>
+<tr>
+<td><strong>N document addresses no longer work</strong></td>
+<td>Naslova, na katerem je dokument prej živel, ni več</td>
+<td>Pritisnite <strong>Search again</strong>. Sistem poišče, kje dokument živi zdaj</td>
+</tr>
+</tbody></table></div>
+<p>Ta števila so samo napake, ki še potrebujejo koga. Delo, ki ste ga že poslali nazaj, izpade iz njih in se na zaslonu Failed pokaže kot <em>trying again</em> ali <em>searching again</em>.</p>
+<p><strong>N technical faults are waiting for the developer</strong> je vrstica na dnu strani: nekaj se je pokvarilo in ponovni poskus tega ne popravi. Storiti ni treba nič. <strong>What are they?</strong> odpre <a href="#pages/failed">Failed tasks</a>, če želite pogledati.</p>
 <h3 id="pages/today--stavek-o-izjavah">Stavek o izjavah</h3>
 <p><strong>Declarations on file for X of Y medical-device items (Z%)</strong> je številka za navedbo Dentalii, vrstica pod njo pa pove točno, kaj šteje: artikle, ki jih Business Central označi kot medicinske pripomočke, in, če takšni so, koliko artiklov BC sploh ni razvrstil, zato niso šteti. Povezava odpre <a href="#pages/coverage">Coverage gaps</a>, kjer je število <strong>No Declaration of Conformity</strong> vedno isto.</p>
 <h3 id="pages/today--tedensko-poročilo">Tedensko poročilo</h3>
-<p>Zadnja kartica poveže zadnje <a href="#pages/reports">tedensko poročilo</a> po imenu — <em>Week 37 (7–13 Sep)</em> — in tisto pred njim, poleg tega pa <strong>All weekly reports</strong> za vsa ostala. To je edina pot do tega zaslona iz menija.</p>
+<p>Vrstica pod stavkom poveže zadnje <a href="#pages/reports">tedensko poročilo</a> po imenu (<em>Week 37 (7–13 Sep)</em>) in tisto pred njim, poleg tega pa <strong>all reports</strong> za vsa ostala. To je edina pot do tega zaslona iz menija.</p>
 <hr>
 <h2 id="pages/today--kaj-lahko-gre-narobe">Kaj lahko gre narobe</h2>
 <div class="tw"><table><thead><tr>
@@ -663,12 +682,16 @@ tbody tr:last-child td{border-bottom:0}
 <td>Delo, ki ga je sistem večkrat poskusil in obupal. Glejte <a href="#pages/failed">Failed tasks</a></td>
 </tr>
 <tr>
+<td><strong>Links to check</strong></td>
+<td>Objavljene povezave do artikla, ki ga izdeluje drug proizvajalec, ali pod dokumentom brez potrjenega proizvajalca</td>
+</tr>
+<tr>
 <td><strong>Newer document, not linked</strong></td>
-<td>Artikel, natisnjen na objavljenem dokumentu, novejšem od tistega, za katerega šteje, a z njim ni povezan. Na kartici <strong>Link checks</strong></td>
+<td>Artikel, natisnjen na objavljenem dokumentu, novejšem od tistega, za katerega šteje, a z njim ni povezan. Na seznamu <strong>Printed, not linked</strong></td>
 </tr>
 <tr>
 <td><strong>Printed, not linked</strong></td>
-<td>Artikel, natisnjen na objavljenem dokumentu svojega proizvajalca, a z njim ni povezan. Na kartici <strong>Link checks</strong></td>
+<td>Artikel, natisnjen na objavljenem dokumentu svojega proizvajalca, a z njim ni povezan</td>
 </tr>
 <tr>
 <td><strong>Filed, but maybe ours</strong></td>

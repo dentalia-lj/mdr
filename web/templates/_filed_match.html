@@ -1,6 +1,6 @@
 {#- "Close to a Business Central number" (2026-11-13, web/filed_matches.py):
-    the pieces Today's card, the document page and the item picker share, so
-    a match reads the same on all three. `filed_words` is a Jinja global. -#}
+    the pieces Today's lists, the document page and the item picker share, so
+    a match reads the same on all of them. `filed_words` is a Jinja global. -#}
 
 {#- A number with the part that matched in bold: the shared end of both
     numbers, or their shared start when a suffix (`tail`) is the difference
@@ -19,6 +19,55 @@
 {% if m.via_maker %}{{ number(m.item_ref, "") }}{% else %}{{ number(m.bc_head, m.bc_match, m.bc_tail) }}{% endif %}
 <span class="match-name">{{ m.item_name or "" }}</span>
 {%- if m.via_maker %} <span class="hint-inline">maker's number {{ number(m.bc_head, m.bc_match, m.bc_tail) }}</span>{% endif %}
+{%- endmacro %}
+
+{#- One row a document, its strongest match shown and the rest counted: the
+    table of Today's Printed, not linked and Filed, but maybe ours. A row is a
+    `filed_matches.Row` or an `unlinked_items.Missing`. The first 12 show, the
+    rest fold open in place rather than on a page of their own. -#}
+{% macro rows_table(rows) -%}
+<div class="table-wrap"><table class="filed-match-table">
+    <colgroup><col class="c-kind"><col class="c-doc"><col class="c-mfr"><col class="c-printed"><col><col class="c-go"></colgroup>
+    <thead><tr><th>Match</th><th>Document</th><th>Manufacturer</th><th>Printed</th><th>Business Central item</th><th></th></tr></thead>
+    <tbody>
+    {% for r in rows %}{% set m = r.match %}
+    <tr>
+      <td>{{ chip(r.kind) }}</td>
+      {#- 970 of 1,045 filed documents are declarations: the type is named only
+          when it is something else, so the row stays one line. -#}
+      <td>Doc {{ r.doc_id }}{% if r.doc_type != "DoC" %} <span class="hint-inline">{{ r.doc_type | doc_type }}</span>{% endif %}
+        {%- if r.undated %} <span class="hint-inline">no issue date</span>{% endif %}</td>
+      <td>{{ r.manufacturer }}</td>
+      <td>{{ number(m.printed_head, m.printed_match, m.printed_tail) }}</td>
+      <td>{{ bc_item(m) }}
+        {%- if r.more %} <span class="hint-inline">+{{ r.more | num }} more</span>{% endif %}
+        {%- if r.covered %} <span class="hint-inline">{% if r.more %}· {% endif %}{% if r.matches | length == 1 %}already covered
+          {%- elif r.covered == r.matches | length %}all {{ r.covered | num }} already covered
+          {%- else %}{{ r.covered | num }} of {{ r.matches | length | num }} already covered{% endif %}</span>{% endif %}</td>
+      <td class="today-go"><a href="/documents/{{ r.doc_id }}">Open</a></td>
+    </tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+{%- endmacro %}
+
+{% macro document_rows(rows) -%}
+{{ rows_table(rows[:12]) }}
+  {% if rows | length > 12 %}
+  <details class="filed-more">
+    <summary>See all {{ rows | length | num }} documents</summary>
+    {{ rows_table(rows[12:]) }}
+  </details>
+  {% endif %}
+{%- endmacro %}
+
+{#- How many rows or items of each kind, in full words: the key above a table. -#}
+{% macro key(counts) -%}
+<p class="match-key">
+    {% for kind, words in filed_words.items() if counts.get(kind) %}
+    <span class="match-chip match-{{ kind }}">{{ words[0] }} · {{ counts[kind] | num }}</span>
+    {% endfor %}
+  </p>
 {%- endmacro %}
 
 {#- What the box and the picker say about a document with no issue date: the

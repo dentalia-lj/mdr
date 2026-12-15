@@ -370,38 +370,72 @@ main {
 .link-row a { margin: 0 2px; }
 .link-row a.link-on { font-weight: 700; }
 
-/* Today. One sentence under the heading, then a stack of cards each carrying
-   its count in its own title -- the number is part of the name of the list,
-   not a tile beside it. */
+/* Today (2026-12-15, mockup 2026-12-15-today-layout-mockup.html, variant A).
+   One sentence under the heading, then a board of tiles, one number each, and
+   the open list under it. The page is for seeing what there is to do at a
+   glance; the rows are there when someone sits down to do them. */
 .page-lede { margin: -8px 0 16px; color: var(--dentalia-muted); }
 
-/* Tighter than the generic `.card` (Denis, 2026-09-14): four of these stack
-   down the page, and at the shared 14px/16px padding the whole screen was one
-   list per scroll. The count, the sentence and the way in are one compact
-   block. */
-/* The four lists are four peers of the same shape, so they sit in a grid
-   rather than a column (Denis, 2026-09-15). `auto-fit` + `minmax` gives two
-   columns at the normal width and folds back to one when the window cannot
-   hold 260px twice, without a breakpoint of its own. `align-items: start`
-   keeps a short card short instead of stretching it to its neighbour. */
-.today-lists {
+.today-board {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-  align-items: start;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 10px;
   margin-bottom: 10px;
 }
 
-/* Today's card no longer overrides its padding: the whole app condensed onto
-   `--pad-card` on 2026-09-15, which IS the tight value this page wanted, so
-   the special case went with it. What is left is the bottom margin, which the
-   grid's `gap` replaces -- and it stays `.card.today-list` rather than
-   `.today-list` because `.card` is defined further down the file and would
-   otherwise win on source order at equal specificity. */
-.card.today-list { margin-bottom: 0; }
-.today-list h2 { margin-bottom: 4px; }
-.today-list > p { margin: 0 0 4px; }
-.today-list > p:last-child { margin-bottom: 0; }
+/* `.card.tile`, not `.tile`: `.card` and `button` are both defined further
+   down the file and would otherwise win on source order. A tile is an `<a>`,
+   a `<button>` or a `<div>`, and the three have to look the same, so it sets
+   everything `button` sets. */
+.card.tile {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-height: 84px;
+  margin: 0;
+  padding: var(--pad-card);
+  border: 1px solid var(--dentalia-border);
+  border-radius: var(--radius-md);
+  background: var(--dentalia-surface-3);
+  color: var(--dentalia-ink);
+  font: inherit;
+  text-align: left;
+  text-decoration: none;
+}
+a.card.tile:hover, button.card.tile:hover { background: var(--dentalia-surface-2); }
+.card.tile:focus-visible { outline: 2px solid var(--dentalia-action-strong); outline-offset: 2px; }
+.tile-h {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-family: var(--font-heading);
+  font-weight: 700;
+  line-height: 1.3;
+}
+.tile .hint { margin: 0; line-height: 1.35; }
+.tile-go { margin-top: auto; font-size: var(--fs-meta); font-weight: 600; color: var(--dentalia-action); }
+/* Nothing to do: still in its place, but it does not ask to be read. */
+.card.tile-zero { background: #fff; }
+.tile-zero .tile-h { color: #6b6b6b; }  /* 5.3:1 on white */
+.tile .t-open, .tile[aria-expanded="true"] .t-closed { display: none; }
+.tile[aria-expanded="true"] .t-open { display: inline; }
+.card.tile[aria-expanded="true"] {
+  background: #fff;
+  border-color: var(--dentalia-action);
+  box-shadow: inset 0 0 0 1px var(--dentalia-action);
+}
+
+/* The open list: the same green edge as its tile. */
+.card.work { background: #fff; border-color: var(--dentalia-action); scroll-margin-top: 12px; }
+.work-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.work-head h2 { margin-bottom: 4px; }
+.work-n { margin-left: 6px; font-family: var(--font-body); font-size: var(--fs-meta);
+          font-weight: 400; color: var(--dentalia-muted); }
+.link-check-table td { vertical-align: top; }
+
+.today-foot { margin-top: 16px; padding-top: 10px; border-top: 1px solid var(--dentalia-border); }
+.today-foot p { margin: 0 0 4px; }
+.today-foot section { margin-bottom: 8px; }
 
 /* The way into the list is a link, not a button: it navigates, it does not
    change anything. It takes the accessible green P7a introduced for controls
@@ -412,7 +446,6 @@ main {
 .today-go a::after { content: " \2192"; }
 .today-go a:hover, .today-go a:focus-visible { text-decoration: underline; }
 .today-n {
-  float: right;
   font-family: var(--font-heading);
   font-size: var(--fs-figure);
   line-height: 1;
@@ -424,7 +457,8 @@ main {
    and every ink clears AA on its own chip: #1f5c40 on #dcefe5 6.6:1,
    #7a4a00 on #fff6e8 7.0:1, #5a3286 on #f3ecfa 8.1:1, #1f4f8a on #e8f0fb 7.2:1. The two tables (the
    first 12 rows, and the rest under "See all") share fixed column widths so
-   they line up when the second one is open. */
+   they line up when the second one is open. Printed, not linked is the same
+   table since 2026-12-15. */
 .match-key { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 8px; }
 .match-chip {
   display: inline-block;
@@ -446,6 +480,9 @@ main {
 .filed-match-table .c-printed { width: 120px; }
 .filed-match-table .c-go { width: 70px; }
 .filed-match-table td { overflow-wrap: anywhere; }
+/* GC prints its barcode in front of a number (23 characters): break it there
+   rather than run it over the next column. */
+.filed-match-table .match-num { white-space: normal; }
 /* The numbers in a fixed-width face so the two can be read against each other,
    the part that matched in bold, the rest of the number and the name quieter. */
 .match-num { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
@@ -484,6 +521,9 @@ main {
 /* Below the breakpoint the column costs more than it gives: it becomes a
    horizontal bar again, with the section headings dropped rather than
    stacked into a tall wall of text. */
+@media (max-width: 900px) {
+  .today-board { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
 @media (max-width: 860px) {
   .layout { display: block; }
   .sidebar {

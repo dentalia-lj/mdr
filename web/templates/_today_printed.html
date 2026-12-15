@@ -1,0 +1,53 @@
+{#- Printed, not linked: its tile, then its list out of band, served by
+    `GET /today/printed` just after the page because reading every printed
+    number takes 274-406 ms on the server (web/unlinked_items.py; spec
+    docs/superpowers/specs/2026-12-14-link-recheck-design.md § 5.1). Items a
+    published document prints but is not linked to; those the document would
+    become the current one for come first. -#}
+{% import "_filed_match.html" as fm %}
+{% import "_today.html" as td %}
+{% set un = unlinked %}
+
+{% macro newer_row(n) -%}
+<li><a href="/documents/{{ n.doc_id }}">Doc {{ n.doc_id }}</a> ({{ n.manufacturer }}, {{ n.doc_type | doc_type }}, {{ n.regulation }}, {{ n.issued | day }})
+  prints {{ fm.number(n.match.printed_head, n.match.printed_match, n.match.printed_tail) }}
+  {%- if n.match.kind == "exact" and not n.match.via_maker %} <span class="match-name">{{ n.match.item_name or "" }}</span>
+  {%- else %} for item {{ fm.bc_item(n.match) }}{% endif %}
+  {{ fm.chip(n.match.kind) }}.
+  Current: {% for c in n.current %}<a href="/documents/{{ c.doc_id }}">Doc {{ c.doc_id }}</a>, {{ c.regulation }}, {{ c.issued | day }}{{ "; " if not loop.last }}{% endfor %}.</li>
+{%- endmacro %}
+
+{% call td.list_tile("printed", "Printed, not linked", un.problems, un.problems > 0, open) -%}
+{% if not un.problems %}Nothing waiting
+{%- else %}Items, on {{ td.some(un.documents, "published document") }}
+{%- if un.newer %} · {{ un.newer | length | num }} on a newer document{% endif %}{% endif %}
+{%- endcall %}
+
+{% if un.problems %}
+<section {{ td.list_attrs("printed", open) }} hx-swap-oob="true">
+  {{ td.list_head("printed", "Printed, not linked", td.some(un.problems, "item") ~ " on " ~ td.some(un.documents, "document")) }}
+  <p>A published document prints these numbers, but the items are not linked to it. Open it and use
+    <em>Add items this document covers…</em>: the picker lists these numbers first.</p>
+  {% if un.newer %}
+  {% set n = un.newer | length %}
+  <h3>Newer document, not linked</h3>
+  <p>{{ n | num }} item{{ " is" if n == 1 else "s are" }} printed on a newer document than
+    {{ "its" if n == 1 else "their" }} current one, but not linked to it. Adding
+    {{ "it" if n == 1 else "them" }} makes the newer document the current one:</p>
+  <ul>{% for r in un.newer[:10] %}{{ newer_row(r) }}{% endfor %}</ul>
+  {% if n > 10 %}
+  <details class="filed-more">
+    <summary>See all {{ n | num }} items</summary>
+    <ul>{% for r in un.newer[10:] %}{{ newer_row(r) }}{% endfor %}</ul>
+  </details>
+  {% endif %}
+  {% endif %}
+  {% if un.missing %}
+  {% if un.newer %}<h3>Other printed items</h3>{% endif %}
+  {{ fm.key(un.counts) }}
+  {{ fm.document_rows(un.missing) }}
+  <p class="hint">Check the name before you tick: a similar number can be another product.
+    "Already covered" means the item has a current document of this type.</p>
+  {% endif %}
+</section>
+{% endif %}

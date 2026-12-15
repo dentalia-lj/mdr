@@ -128,11 +128,13 @@ lahko rešite: isti gumb vam ponudi tudi Today.
 
 ## Today
 
-Prvi zaslon, na katerega pridete, in tisti, na katerega se vračate. Štirje
-seznami, vsak s svojim številom, enim stavkom in enim gumbom: dokumenti za
-pregled, manjkajoči dokumenti, certifikati pred potekom in dopisi za
-podaljšanje. Pod njimi do tri vrstice o delu, ki ni uspelo; dve od njih lahko
-ponovite z enim pritiskom. Nato stavek **Declarations on file for X of Y
+Prvi zaslon, na katerega pridete, in tisti, na katerega se vračate. Ena ploščica
+za vsako vrsto dela, s svojim številom in eno vrstico. Štiri odprejo zaslon, kjer
+se delo opravi: dokumenti za pregled, manjkajoči dokumenti, certifikati pred
+potekom in dopisi za podaljšanje. Druge odprejo svoj seznam pod ploščicami:
+povezave za preverjanje, natisnjene, a nepovezane številke, dokumenti, ki so
+morda naši, polja v Business Centralu in delo, ki ni uspelo in ga lahko ponovite
+z enim pritiskom. Nato stavek **Declarations on file for X of Y
 medical-device items (Z%)**, številka, ki jo navedete Dentalii, z vrstico pod
 njo, ki pove točno, kaj šteje. Na koncu zadnji dve tedenski poročili.
 
@@ -192,7 +194,7 @@ in kaj razvijalčevo.
 |---|---|
 | Veliko dokumentov v Review | **Vaš.** Sistem je našel stvari in potrebuje odločitve |
 | Stvari v Missing documents | Večinoma **vaš**. Naložite, kar najdete, ali naročite ponovno iskanje |
-| Vrstice pod *Failed tasks* na Today | Prvi dve sta **vaši**, vsaka z enim gumbom. Tretja, *waiting for the developer*, ni |
+| Ploščica *Failed tasks* na Today | **Vaša**, po en gumb za vsako vrsto. Vrstica *waiting for the developer* na dnu strani ni |
 | Vrstica o zdravju, ki navede del sistema | Razvijalčev. Prijavite |
 | Coverage pada | Vredno vprašati. Navadno je dobavitelj prenehal objavljati ali pa je prispela nova serija artiklov, za katero dokumentacije še ni |
 | Zaslon, ki prikaže besede, kot sta `C5` ali `gate.apply` | Kozmetično. Prezrite jih — glejte [slovar](glossary.sl.md#kode-ki-jih-lahko-prezrete) |

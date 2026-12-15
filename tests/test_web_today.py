@@ -1,9 +1,11 @@
 """Today, and the office menu (office UI redesign spec § 4 and § 7).
 
-`/` stops being the KPI board and becomes the office's first screen: four
-lists of what is waiting for a person, the failures they can act on, the
-coverage headline and the week's report. The board itself moves to `/status`
-and is named "System status" in the operator group of the menu.
+`/` stops being the KPI board and becomes the office's first screen: what is
+waiting for a person, the coverage headline and the week's report. The board
+itself moves to `/status` and is named "System status" in the operator group of
+the menu. Since 2026-12-15 the page is a board of tiles, one number each, and a
+list opens under the board when its tile is pressed (mockup
+`docs/superpowers/specs/2026-12-15-today-layout-mockup.html`, variant A).
 
 The menu is the second half of the same change. The top pulse strip goes: its
 counts move into the four "Your work" entries, loaded the way `/_pulse` loaded
@@ -51,6 +53,24 @@ def _section(page: str, section_id: str) -> str:
                   page, re.S)
     assert m, f"no section #{section_id} on the page"
     return m.group(0)
+
+
+def _tile(page: str, name: str) -> str:
+    """One tile of the board, `id="tile-<name>"`: a link to a page, a button
+    that opens a list, or a plain block with nothing behind it."""
+    m = re.search(r'<(a|button|div)\b[^>]*\bid="tile-' + re.escape(name) + r'".*?</\1>',
+                  page, re.S)
+    assert m, f"no tile {name!r} on the page"
+    return m.group(0)
+
+
+def _css(selector: str) -> str:
+    """The body of one rule of the stylesheet, by its exact selector."""
+    css = (pathlib.Path(__file__).resolve().parents[1]
+           / "web" / "static" / "css" / "style.css").read_text()
+    m = re.search(r"^" + re.escape(selector) + r" \{([^}]*)\}", css, re.M)
+    assert m, f"no rule {selector!r} in style.css"
+    return m.group(1)
 
 
 def _sidebar(page: str) -> str:
@@ -170,11 +190,11 @@ def _developer_fault(conn) -> int:
 
 
 # --------------------------------------------------------------------------- #
-# 1. The four lists
+# 1. The board of tiles
 # --------------------------------------------------------------------------- #
 
-def test_today_shows_the_four_lists_with_live_counts(client, conn):
-    """Each list carries its count, its one sentence and its one button."""
+def test_the_board_links_the_four_pages_with_live_counts(client, conn):
+    """Each of the four carries its count, one line and its way in."""
     for _ in range(3):
         _staged(conn, "IVOCLAR", created_at="2026-08-20 09:00+00")
     _staged(conn, "KERR", created_at="2026-09-02 09:00+00")
@@ -193,45 +213,48 @@ def test_today_shows_the_four_lists_with_live_counts(client, conn):
     body = page.text
     assert "<h1>Today</h1>" in body
 
-    review = _text(_section(body, "today-review"))
-    assert "Documents to review" in review
-    assert "4" in review
+    review = _text(_tile(body, "review"))
+    assert "Documents to review 4" in review
     assert "IVOCLAR 3" in review and "KERR 1" in review
-    assert "20 Aug 2026" in review                       # the oldest waiting
-    assert 'href="/staging"' in _section(body, "today-review")
+    assert "Oldest since 20 Aug 2026" in review
+    assert _tile(body, "review").startswith("<a ") and 'href="/staging"' in _tile(body, "review")
     assert "Start reviewing" in review
 
-    missing = _text(_section(body, "today-missing"))
-    assert "Missing documents" in missing
-    assert "3" in missing
+    missing = _text(_tile(body, "missing"))
+    assert "Missing documents 3" in missing
     assert "DURR DENTAL 2" in missing and "NSK 1" in missing
-    assert 'href="/missing"' in _section(body, "today-missing")
+    assert 'href="/missing"' in _tile(body, "missing")
     assert "Open the list" in missing
 
-    expiring = _text(_section(body, "today-expiring"))
-    assert "Expiring certificates" in expiring
-    assert "1 lapses in the next 30 days" in expiring
+    expiring = _text(_tile(body, "expiring"))
+    assert "Expiring certificates 2" in expiring
+    assert "1 in the next 30 days" in expiring
     assert "1 lapsed in the last 180 days" in expiring
-    assert 'href="/expiry"' in _section(body, "today-expiring")
+    assert 'href="/expiry"' in _tile(body, "expiring")
     assert "See which" in expiring
 
-    drafts = _text(_section(body, "today-drafts"))
-    assert "Renewal emails to send" in drafts
-    assert "2" in drafts
-    assert ("Written by the system from what is expiring. It never sends them: read, "
-            "edit, send from your own mailbox, then mark as sent.") in drafts
-    assert 'href="/drafts"' in _section(body, "today-drafts")
+    drafts = _text(_tile(body, "drafts"))
+    assert "Renewal emails to send 2" in drafts
+    assert "send from your own mailbox" in drafts
+    assert 'href="/drafts"' in _tile(body, "drafts")
     assert "Open drafts" in drafts
 
 
 def test_today_renders_on_an_empty_database(client):
-    """A fresh `docker compose up`: four lists at zero, no exception, and no
-    figure whose definition is missing."""
+    """A fresh `docker compose up`: every tile at zero in its usual place, none
+    of them offering an empty list, and no exception."""
     page = client.get("/")
     assert page.status_code == 200
-    body = _text(page.text)
-    assert "Today" in body
-    assert "Nothing waiting" in body
+    body = page.text
+    for name in ("review", "missing", "expiring", "drafts", "links", "filed", "bc-fields"):
+        tile = _tile(body, name)
+        assert "tile-zero" in tile, name
+        assert '<span class="today-n">0</span>' in tile, name
+        assert "Show the list" not in tile, name
+    assert "Nothing waiting" in _text(_tile(body, "review"))
+    assert "No published links yet" in _text(_tile(body, "links"))
+    assert 'id="tile-failed"' not in body
+    assert "Nothing waiting" in _text(_tile(client.get("/today/printed").text, "printed"))
 
 
 def test_large_counts_carry_a_thousands_separator(client, conn):
@@ -266,7 +289,7 @@ def test_the_review_list_names_the_top_three_manufacturers_only(client, conn):
             _staged(conn, name)
     conn.commit()
 
-    review = _text(_section(client.get("/").text, "today-review"))
+    review = _text(_tile(client.get("/").text, "review"))
     for name in ("A-MFR", "B-MFR", "C-MFR"):
         assert name in review
     assert "D-MFR" not in review
@@ -297,6 +320,29 @@ def test_today_carries_the_three_failed_lines_with_their_buttons(client, conn):
     assert "Nothing to do here." in text
     assert "What are they?" in text
     assert 'href="/dead"' in body
+
+
+def test_failed_tasks_get_a_tile_only_when_the_office_can_press_something(client, conn):
+    """Timeouts and dead addresses have a button, so they are work and get a
+    tile. A technical fault is the developer's: one line under the board."""
+    _developer_fault(conn)
+    conn.commit()
+    body = client.get("/").text
+    assert 'id="tile-failed"' not in body and 'id="today-failed"' not in body
+    foot = re.search(r'<footer class="today-foot">.*?</footer>', body, re.S).group(0)
+    assert "1 technical fault is waiting for the developer" in _text(foot)
+
+    _timeout(conn)
+    _timeout(conn, host="slower.example")
+    _gone(conn)
+    conn.commit()
+    body = client.get("/").text
+    tile = _text(_tile(body, "failed"))
+    assert "Failed tasks 3" in tile
+    assert "2 websites timed out · 1 dead address" in tile
+    panel = _section(body, "today-failed")
+    assert "took too long to answer" in _text(panel)
+    assert "technical fault" not in _text(panel)
 
 
 def test_a_failed_line_whose_count_is_zero_is_not_rendered(client, conn):
@@ -496,7 +542,7 @@ def test_the_renewal_count_is_on_the_page_it_links_to(client, conn):
     board = _text(client.get("/drafts").text)
     assert "2 renewal emails to send" in board
     assert "4" in board                      # the four per-status tiles remain
-    assert "2" in _text(_section(client.get("/").text, "today-drafts"))
+    assert "2" in _text(_tile(client.get("/").text, "drafts"))
 
 
 def test_one_renewal_email_reads_as_one(client, conn):
@@ -718,7 +764,7 @@ def test_the_oldest_waiting_date_is_a_date_a_person_reads(client, conn):
     _staged(conn, "IVOCLAR", created_at="2026-08-03 07:30+00")
     conn.commit()
 
-    review = _text(_section(client.get("/").text, "today-review"))
+    review = _text(_tile(client.get("/").text, "review"))
     assert "3 Aug 2026" in review
     assert "2026-08-03" not in review
 
@@ -728,7 +774,7 @@ def test_expiring_states_both_windows(client, conn):
     _expiring(conn, days=5)
     conn.commit()
 
-    expiring = _text(_section(client.get("/").text, "today-expiring"))
+    expiring = _text(_tile(client.get("/").text, "expiring"))
     assert "next 30 days" in expiring
     assert "last 180 days" in expiring
 
@@ -765,96 +811,129 @@ def test_the_day_the_page_is_read_is_not_baked_into_it(client, conn):
     _staged(conn, "IVOCLAR", created_at=str(date.today() - timedelta(days=1)))
     conn.commit()
 
-    review = _text(_section(client.get("/").text, "today-review"))
+    review = _text(_tile(client.get("/").text, "review"))
     assert "1" in review
 
 
-def test_only_a_control_that_changes_something_is_a_button(client, conn):
-    """Denis, 2026-09-14. Four pill buttons down the page made four ordinary
-    destinations look like four decisions. The way into a list is a text link;
-    a button on Today means the press changes something, and the only two that
-    do are on Failed tasks, which POST."""
-    _staged(conn, "IVOCLAR")
-    _expiring(conn, days=10)
-    _draft(conn)
+def _one_of_each(conn) -> None:
+    """A row on every list that opens under the board."""
+    _maker(conn, "ACMECO", "901")
+    _maker(conn, "OTHERCO", "902")
+    _item(conn, "541430", manufacturer="902")
+    _item(conn, "541440", manufacturer="901")
+    _item(conn, "541450", manufacturer="901")
+    _link(conn, "541430", _published(conn, "ACMECO"), status="production")
+    _prints(conn, _published(conn, "ACMECO"), ["541440"])
+    _filed(conn, "ACMECO", ["541450"])
     _timeout(conn)
+    conn.commit()
+
+
+def test_a_tile_links_to_its_page_or_opens_its_list(client, conn):
+    """Denis, 2026-09-14: the way into a page is a link, a button means the
+    press does something here. A tile whose list is on this page opens and
+    closes it, so it is a button that says so (`aria-expanded`), and it posts
+    nothing. Only Failed tasks' two retries write."""
+    _one_of_each(conn)
     _gone(conn)
     conn.commit()
-
     body = client.get("/").text
 
-    for section in ("today-review", "today-missing", "today-expiring",
-                    "today-drafts"):
-        html = _section(body, section)
-        assert "<button" not in html, f"{section} may not carry a button"
-        assert 'class="btn"' not in html, f"{section} may not carry a button"
-        assert 'class="today-go"' in html, f"{section} needs its way in"
+    for name in ("review", "missing", "expiring", "drafts"):
+        tile = _tile(body, name)
+        assert tile.startswith("<a ") and "aria-expanded" not in tile, name
+    for name, tile in [(n, _tile(body, n)) for n in ("links", "filed", "failed")] + [
+            ("printed", _tile(client.get("/today/printed").text, "printed"))]:
+        opening = tile.split(">")[0]
+        assert opening.startswith("<button ") and 'type="button"' in opening, name
+        assert f'data-list="{name}"' in opening and 'aria-expanded="false"' in opening, name
+        assert f'aria-controls="today-{name}"' in opening, name
+        assert "hx-" not in tile and "Show the list" in tile, name
 
     failed = _section(body, "today-failed")
-    assert failed.count("<button") == 2, "the two retries stay buttons"
-    assert "hx-post=" in failed
+    assert failed.count("hx-post=") == 2
+    assert failed.count('<button type="submit"') == 2, "the two retries stay buttons"
 
 
-def test_the_today_card_takes_the_shared_padding_and_no_margin():
-    """Today was the first screen condensed, on 2026-09-14, and carried its own
-    tighter padding for a day. On 2026-09-15 the whole sheet moved onto one
-    scale and `--pad-card` became that same tight value everywhere, so the
-    override went: one card is one card.
-
-    The bottom margin is the part that stays overridden, because the four sit
-    in a grid whose `gap` already spaces them and a margin on top of it double
-    spaces. It is written `.card.today-list` rather than `.today-list` because
-    `.card` is declared further down the file and would win on source order at
-    equal specificity -- that exact mistake shipped once and the page looked
-    unchanged on dev."""
-    css = (pathlib.Path(__file__).resolve().parents[1]
-           / "web" / "static" / "css" / "style.css").read_text()
-
-    m = re.search(r"\.card\.today-list \{([^}]*)\}", css)
-    assert m, "the Today card must out-specify .card, not merely precede it"
-    assert "margin-bottom: 0" in m.group(1)
-    assert "padding" not in m.group(1), (
-        "the shared --pad-card is the tight value now; a local override here "
-        "means the scale moved and this page was left behind")
-
-    generic = re.search(r"^\.card \{([^}]*)\}", css, re.M)
-    assert generic and "padding: var(--pad-card)" in generic.group(1)
-    assert css.index(m.group(0)) < css.index(generic.group(0)), (
-        "the override sits before .card, so specificity is the only thing "
-        "making it win -- that is what this test pins")
+def test_the_script_loads_in_the_head_so_a_boosted_page_never_runs_it_twice(client):
+    """`today.js` listens on document. In the body it would run again each time
+    htmx swaps the page back in (Send now, then Back), and with two listeners
+    every click opens a list and closes it at once (seen in the browser,
+    2026-12-15)."""
+    html = client.get("/").text
+    head, body = html.split("</head>", 1)
+    assert "today.js" in head
+    assert "today.js" not in body
 
 
-def test_the_four_lists_sit_side_by_side(client, conn):
-    """Denis, 2026-09-15: a grid, not one below the other. Stacked, the four
-    pushed the coverage figure and the week's report below the fold.
-
-    The three blocks under them stay full width: Failed tasks carries forms,
-    and the coverage sentence and the week's report are single statements, not
-    peers of the four."""
-    _staged(conn, "IVOCLAR")
-    _expiring(conn, days=10)
-    _draft(conn)
-    _timeout(conn)
-    conn.commit()
+def test_a_list_stays_folded_until_the_address_names_it(client, conn):
+    """Opening a tile writes its name into the address (`today.js`), so Back
+    from a document, and a reload, come back to the list that was open."""
+    _one_of_each(conn)
 
     body = client.get("/").text
+    for name in ("links", "filed", "failed"):
+        assert " hidden" in _section(body, f"today-{name}").split(">")[0], name
 
-    grid = re.search(r'<div class="today-lists">(.*?)\n</div>', body, re.S)
-    assert grid, "the four lists need one grid container"
-    for section in ("today-review", "today-missing", "today-expiring",
-                    "today-drafts"):
-        assert f'id="{section}"' in grid.group(1), f"{section} belongs in the grid"
-    for section in ("today-failed", "today-coverage", "today-weekly"):
-        assert f'id="{section}"' not in grid.group(1), (
-            f"{section} is a single block, not one of the four peers")
+    body = client.get("/?open=filed").text
+    assert " hidden" not in _section(body, "today-filed").split(">")[0]
+    assert 'aria-expanded="true"' in _tile(body, "filed")
+    for name in ("links", "failed"):
+        assert " hidden" in _section(body, f"today-{name}").split(">")[0], name
+        assert 'aria-expanded="false"' in _tile(body, name), name
 
+
+def test_the_slow_list_opens_too_when_the_address_names_it(client, conn):
+    """Printed, not linked arrives after the page, which passes the name on."""
+    _one_of_each(conn)
+
+    assert 'hx-get="/today/printed"' in _tile(client.get("/").text, "printed")
+    assert 'hx-get="/today/printed?open=printed"' in _tile(
+        client.get("/?open=printed").text, "printed")
+    late = client.get("/today/printed?open=printed").text
+    assert 'aria-expanded="true"' in _tile(late, "printed")
+    assert " hidden" not in _section(late, "today-printed").split(">")[0]
+
+
+def test_an_address_naming_no_list_opens_nothing(client, conn):
+    _one_of_each(conn)
+    for value in ("nonsense", "review", '"><script>alert(1)</script>'):
+        resp = client.get("/", params={"open": value})
+        assert resp.status_code == 200
+        assert 'aria-expanded="true"' not in resp.text
+        assert "alert(1)" not in resp.text
+
+
+def test_the_lists_follow_the_board_and_the_board_fits_the_window(client, conn):
+    """Four columns, two on a narrow window, and every list after the whole
+    board, so an open one never pushes a tile away."""
+    _one_of_each(conn)
+    body = client.get("/").text
+
+    board = re.search(r'<div class="today-board">(.*?)\n</div>', body, re.S)
+    assert board, "the tiles need one grid container"
+    order = re.findall(r'id="tile-([a-z-]+)"', board.group(1))
+    assert order == ["review", "missing", "expiring", "drafts", "links", "printed",
+                     "filed", "bc-fields", "failed"]
+    assert "<section" not in board.group(1)
+    for name in ("today-links", "today-printed", "today-filed", "today-failed",
+                 "today-coverage", "today-weekly"):
+        assert body.index(f'id="{name}"') > board.end(), name
+
+    assert "repeat(4, minmax(0, 1fr))" in _css(".today-board")
     css = (pathlib.Path(__file__).resolve().parents[1]
            / "web" / "static" / "css" / "style.css").read_text()
-    rule = re.search(r"\.today-lists\s*\{([^}]*)\}", css)
-    assert rule, "the container needs its own rule"
-    assert "display: grid" in rule.group(1)
-    # auto-fit folds to one column on a narrow window with no breakpoint
-    assert "auto-fit" in rule.group(1) and "minmax" in rule.group(1)
+    assert re.search(r"@media \(max-width: 900px\) \{\s*\.today-board \{ "
+                     r"grid-template-columns: repeat\(2, minmax\(0, 1fr\)\); \}", css)
+
+
+def test_a_tile_is_a_card_with_the_shared_padding():
+    """A tile is `.card.tile`, not `.tile`: `.card` and `button` are declared
+    further down the sheet and would win at equal specificity, the mistake that
+    once shipped and left the page looking unchanged on dev."""
+    rule = _css(".card.tile")
+    assert "margin: 0" in rule
+    assert "padding: var(--pad-card)" in rule       # `button` sets its own
 
 
 def test_the_type_scale_is_the_only_source_of_size():
@@ -909,13 +988,14 @@ def _published(conn, canonical: str | None, doc_type: str = "DoC") -> int:
     return doc_id
 
 
-def _links_card(client) -> str:
-    """The Link checks card, markup and all. Today loads it just after the page
-    (`GET /today/link-checks`, 2026-12-14): `/` carries a placeholder."""
-    section = _section(client.get("/").text, "today-links")
-    if 'hx-get="/today/link-checks"' in section:
-        section = _section(client.get("/today/link-checks").text, "today-links")
-    return section
+def _links(client) -> str:
+    """The Links to check list, markup and all."""
+    return _section(client.get("/").text, "today-links")
+
+
+def _printed(client) -> str:
+    """The Printed, not linked list, which Today asks for after the page."""
+    return _section(client.get("/today/printed").text, "today-printed")
 
 
 def _prints(conn, doc_id: int, refs: list[str]) -> None:
@@ -931,7 +1011,7 @@ def _dated(conn, doc_id: int, issued: str, regulation: str = "MDR") -> None:
                  (issued, regulation, doc_id))
 
 
-def test_link_checks_say_every_published_link_matches(client, conn):
+def test_links_to_check_says_every_published_link_matches(client, conn):
     _maker(conn, "ACMECO", "901")
     _item(conn, "LC-1", manufacturer="901")
     _item(conn, "LC-2", manufacturer="901")
@@ -940,12 +1020,14 @@ def test_link_checks_say_every_published_link_matches(client, conn):
     _link(conn, "LC-2", doc_id, status="production")
     conn.commit()
 
-    card = _text(_links_card(client))
-    assert "Link checks" in card
-    assert "All 2 published links match the manufacturer Business Central gives each item" in card
+    body = client.get("/").text
+    tile = _text(_tile(body, "links"))
+    assert "Links to check 0" in tile
+    assert "All 2 published links match their manufacturer" in tile
+    assert 'id="today-links"' not in body
 
 
-def test_link_checks_name_a_link_to_another_manufacturers_item(client, conn):
+def test_links_to_check_names_a_link_to_another_manufacturers_item(client, conn):
     _maker(conn, "ACMECO", "901")
     _maker(conn, "OTHERCO", "902")
     _item(conn, "LC-OK", manufacturer="901")
@@ -956,28 +1038,28 @@ def test_link_checks_name_a_link_to_another_manufacturers_item(client, conn):
         _link(conn, ref, doc_id, status="production")
     conn.commit()
 
-    section = _links_card(client)
-    card = _text(section)
-    assert "2 to look at" in card
-    assert "2 published links reach an item another manufacturer makes in Business Central" in card
-    assert f"Doc {doc_id}" in card and "ACMECO" in card and "2 items of OTHERCO" in card
+    tile = _text(_tile(client.get("/").text, "links"))
+    assert "Links to check 2" in tile and "2 wrong maker" in tile
+    assert "no maker" not in tile.replace("wrong maker", "")
+    section = _links(client)
+    assert (f"Doc {doc_id} EC certificate ACMECO 2 linked items belong to OTHERCO "
+            "in Business Central") in _text(section)
     assert f'href="/documents/{doc_id}"' in section
-    assert "All " not in card
+    assert "use Remove on the wrong item" in _text(section)
 
 
-def test_link_checks_name_a_published_link_with_no_confirmed_manufacturer(client, conn):
+def test_links_to_check_names_a_published_link_with_no_confirmed_manufacturer(client, conn):
     _item(conn, "LC-N1", manufacturer="903")
     doc_id = _published(conn, None)
     _link(conn, "LC-N1", doc_id, status="production")
     conn.commit()
 
-    card = _text(_links_card(client))
-    assert "1 to look at" in card
-    assert "1 published link sits under a document with no confirmed manufacturer" in card
-    assert f"Doc {doc_id}" in card
+    assert "1 no maker" in _text(_tile(client.get("/").text, "links"))
+    assert (f"Doc {doc_id} Declaration of Conformity not confirmed 1 item is linked, but the "
+            "document has no confirmed manufacturer") in _text(_links(client))
 
 
-def test_link_checks_ignore_what_is_not_published(client, conn):
+def test_links_to_check_ignores_what_is_not_published(client, conn):
     # A staged link, or any link under a staged document, is Review's business:
     # nothing published asserts it yet.
     _maker(conn, "ACMECO", "901")
@@ -990,9 +1072,20 @@ def test_link_checks_ignore_what_is_not_published(client, conn):
     _link(conn, "LC-S1", staged, status="production")
     conn.commit()
 
-    card = _text(_links_card(client))
-    assert "to look at" not in card
-    assert "No published links yet" in card
+    tile = _text(_tile(client.get("/").text, "links"))
+    assert "Links to check 0" in tile and "No published links yet" in tile
+
+
+def test_links_to_check_folds_the_documents_after_twelve(client, conn):
+    _item(conn, "LC-F", manufacturer="903")
+    for _ in range(14):
+        _link(conn, "LC-F", _published(conn, None), status="production")
+    conn.commit()
+
+    shown, folded = _links(client).split("<details", 1)
+    assert shown.count('href="/documents/') == 12
+    assert folded.count('href="/documents/') == 2
+    assert "See all 14 documents" in _text(folded)
 
 
 def test_link_check_accepts_listing_brand_items(client, conn, monkeypatch):
@@ -1008,63 +1101,84 @@ def test_link_check_accepts_listing_brand_items(client, conn, monkeypatch):
     doc_id = _published(conn, "WOODCO")
     _link(conn, "LC-ENFILL", doc_id, status="production")
     conn.commit()
-    card = _text(_links_card(client))
-    assert "All 1 published link matches" in card
+    tile = _text(_tile(client.get("/").text, "links"))
+    assert "Links to check 0" in tile
+    assert "All 1 published link matches its manufacturer" in tile
 
 
 # --------------------------------------------------------------------------- #
-# Link checks: Printed, not linked and Newer document, not linked
+# Printed, not linked, with Newer document, not linked at its top
 # (2026-12-14, web/unlinked_items.py, spec 2026-12-14-link-recheck § 5.1)
 # --------------------------------------------------------------------------- #
 
-def test_the_link_checks_card_loads_after_the_page(client, conn):
-    _maker(conn, "ACMECO", "901")
-    _item(conn, "541440", manufacturer="901")
-    doc_id = _published(conn, "ACMECO")
-    _prints(conn, doc_id, ["541440"])
-    conn.commit()
+def test_printed_not_linked_loads_after_the_page(client, conn):
+    """It takes 274-406 ms on the server, so the page does not wait for it: the
+    tile asks for itself and the answer brings its list along, out of band."""
+    _one_of_each(conn)
 
-    placeholder = _section(client.get("/").text, "today-links")
-    assert 'hx-get="/today/link-checks"' in placeholder
-    assert 'hx-trigger="load"' in placeholder
-    assert "Checking" in _text(placeholder)
-    assert "Printed, not linked" not in _text(placeholder)
-    card = _text(_section(client.get("/today/link-checks").text, "today-links"))
-    assert "Link checks" in card and "Printed, not linked" in card
+    body = client.get("/").text
+    tile = _tile(body, "printed")
+    assert 'hx-get="/today/printed"' in tile and 'hx-trigger="load"' in tile
+    assert 'hx-swap="outerHTML"' in tile
+    assert "Printed, not linked" in _text(tile) and "Checking" in _text(tile)
+    assert "<button" not in tile                       # nothing to open yet
+    assert _text(_section(body, "today-printed")).strip() == ""
+
+    late = client.get("/today/printed").text
+    assert "Printed, not linked 1" in _text(_tile(late, "printed"))
+    assert 'hx-swap-oob="true"' in _section(late, "today-printed").split(">")[0]
 
 
-def test_a_failed_link_checks_load_says_so_instead_of_checking_forever(client, conn):
+def test_a_failed_load_says_so_instead_of_checking_forever(client, conn):
     """htmx swaps no 5xx and a dropped connection swaps nothing, so the page's
     own handler (`explain` in base.html) writes the failure into a lazily
-    loaded card it recognises by `data-lazy`, on the line marked
-    `data-lazy-status`. Without both, the card reads "Checking…" for good."""
+    loaded element it recognises by `data-lazy`, on the line marked
+    `data-lazy-status`. Without both, the tile reads "Checking…" for good."""
     page = client.get("/").text
-    placeholder = _section(page, "today-links")
-    assert re.search(r"<section\b[^>]*\bdata-lazy\b", placeholder)
-    assert re.search(r'<p\b[^>]*\bdata-lazy-status\b[^>]*>Checking', placeholder)
+    tile = _tile(page, "printed")
+    assert re.search(r"<div\b[^>]*\bdata-lazy\b", tile)
+    assert re.search(r'<span\b[^>]*\bdata-lazy-status\b[^>]*>Checking', tile)
     assert 'hasAttribute("data-lazy")' in page
     assert '[data-lazy-status]' in page
 
 
-def test_link_checks_list_an_item_a_published_document_prints_and_does_not_link(client, conn):
+def test_printed_not_linked_lists_a_document_and_the_item_it_prints(client, conn):
     _maker(conn, "ACMECO", "901")
     _item(conn, "541440", manufacturer="901")
-    doc_id = _published(conn, "ACMECO")
-    _prints(conn, doc_id, ["541440"])
+    _item(conn, "UP-1249", manufacturer="901")
+    doc_id = _published(conn, "ACMECO", doc_type="EC")
+    _prints(conn, doc_id, ["1249", "541440"])
     conn.commit()
 
-    section = _links_card(client)
-    card = _text(section)
-    assert "1 to look at" in card
-    assert "Printed, not linked" in card
-    assert "1 item is printed on a published document of its manufacturer but not linked to it" in card
-    assert f"Doc {doc_id} (ACMECO, Declaration of Conformity) prints 1 number it is not linked to" in card
-    assert "Same number · 1" in card
+    late = client.get("/today/printed").text
+    tile = _text(_tile(late, "printed"))
+    assert "Printed, not linked 2" in tile and "Items, on 1 published document" in tile
+
+    section = _section(late, "today-printed")
+    panel = _text(section)
+    assert "2 items on 1 document" in panel
+    assert "Same number in Business Central · 1" in panel
+    assert "Number differs by a prefix · 1" in panel
+    # the same table as Filed, but maybe ours: strongest match first, "+1 more"
+    assert (f"Same number Doc {doc_id} EC certificate ACMECO 541440 541440 widget 541440 "
+            "+1 more") in panel
     assert f'href="/documents/{doc_id}"' in section
-    assert "Add items this document covers… : its picker lists these numbers first" in card
+    assert "Add items this document covers… : the picker lists these numbers first" in panel
+    assert "Newer document, not linked" not in panel
 
 
-def test_link_checks_list_a_newer_document_on_file(client, conn):
+def test_printed_not_linked_says_how_many_items_are_already_covered(client, conn):
+    _maker(conn, "ACMECO", "901")
+    for ref in ("541440", "541441"):
+        _item(conn, ref, manufacturer="901")
+    _link(conn, "541440", _published(conn, "ACMECO"), status="production")
+    _prints(conn, _published(conn, "ACMECO"), ["541440", "541441"])
+    conn.commit()
+
+    assert "+1 more · 1 of 2 already covered" in _text(_printed(client))
+
+
+def test_a_newer_document_leads_the_printed_list(client, conn):
     _maker(conn, "ACMECO", "901")
     _item(conn, "541440", manufacturer="901")
     old = _published(conn, "ACMECO")
@@ -1075,27 +1189,24 @@ def test_link_checks_list_a_newer_document_on_file(client, conn):
     _prints(conn, new, ["541440"])
     conn.commit()
 
-    section = _links_card(client)
-    card = _text(section)
-    assert "1 to look at" in card
-    assert "Newer document, not linked" in card
-    assert "1 item is printed on a newer document than its current one, but not linked to it" in card
-    assert f"Doc {new} (ACMECO, Declaration of Conformity, MDR, 1 Jan 2024) prints 541440 widget 541440" in card
-    assert f"Current: Doc {old} , MDD, 1 Jan 2020" in card
+    late = client.get("/today/printed").text
+    tile = _text(_tile(late, "printed"))
+    assert "Printed, not linked 1" in tile and "1 on a newer document" in tile
+    section = _section(late, "today-printed")
+    panel = _text(section)
+    assert "Newer document, not linked" in panel
+    assert "1 item is printed on a newer document than its current one, but not linked to it" in panel
+    assert f"Doc {new} (ACMECO, Declaration of Conformity, MDR, 1 Jan 2024) prints 541440 widget 541440" in panel
+    assert f"Current: Doc {old} , MDD, 1 Jan 2020" in panel
     assert f'href="/documents/{old}"' in section
-    assert "Printed, not linked" not in card
+    assert "<table" not in section                    # nothing else is printed
 
 
-def test_the_heading_counts_all_four_checks(client, conn):
+def test_the_printed_number_counts_both_parts(client, conn):
     _maker(conn, "ACMECO", "901")
-    _maker(conn, "OTHERCO", "902")
-    _item(conn, "541430", manufacturer="902")
     _item(conn, "541440", manufacturer="901")
     _item(conn, "541450", manufacturer="901")
-    crossing = _published(conn, "ACMECO")
-    _link(conn, "541430", crossing, status="production")
-    missing = _published(conn, "ACMECO")
-    _prints(conn, missing, ["541440"])
+    _prints(conn, _published(conn, "ACMECO"), ["541440"])
     old = _published(conn, "ACMECO")
     _dated(conn, old, "2020-01-01", "MDD")
     _link(conn, "541450", old, status="production")
@@ -1104,26 +1215,15 @@ def test_the_heading_counts_all_four_checks(client, conn):
     _prints(conn, newer, ["541450"])
     conn.commit()
 
-    card = _text(_links_card(client))
-    assert "3 to look at" in card
+    late = client.get("/today/printed").text
+    tile = _text(_tile(late, "printed"))
+    assert "Printed, not linked 2" in tile
+    assert "Items, on 2 published documents · 1 on a newer document" in tile
+    panel = _text(_section(late, "today-printed"))
+    assert panel.index("Newer document, not linked") < panel.index("Same number in Business Central")
 
 
-def test_link_checks_still_say_every_published_link_matches_beside_printed_not_linked(client, conn):
-    _maker(conn, "ACMECO", "901")
-    _item(conn, "541440", manufacturer="901")
-    _item(conn, "541441", manufacturer="901")
-    doc_id = _published(conn, "ACMECO")
-    _link(conn, "541440", doc_id, status="production")
-    _prints(conn, doc_id, ["541440", "541441"])
-    conn.commit()
-
-    card = _text(_links_card(client))
-    assert "All 1 published link matches" in card
-    assert "Printed, not linked" in card
-    assert "1 to look at" in card
-
-
-def test_link_checks_say_nothing_about_empty_sections(client, conn):
+def test_printed_not_linked_with_nothing_to_show_offers_no_list(client, conn):
     _maker(conn, "ACMECO", "901")
     _item(conn, "541440", manufacturer="901")
     doc_id = _published(conn, "ACMECO")
@@ -1131,29 +1231,25 @@ def test_link_checks_say_nothing_about_empty_sections(client, conn):
     _prints(conn, doc_id, ["541440"])
     conn.commit()
 
-    card = _text(_links_card(client))
-    assert "to look at" not in card
-    assert "Printed, not linked" not in card
-    assert "Newer document, not linked" not in card
-    assert ("No published document prints the number of an item of its manufacturer "
-            "without being linked to it") in card
+    late = client.get("/today/printed").text
+    tile = _tile(late, "printed")
+    assert tile.startswith("<div ") and "tile-zero" in tile
+    assert "Nothing waiting" in _text(tile)
+    assert "today-printed" not in late
 
 
-def test_the_printed_not_linked_section_folds_after_ten_documents(client, conn):
+def test_printed_not_linked_folds_the_documents_after_twelve(client, conn):
     _maker(conn, "ACMECO", "901")
-    docs = []
-    for i in range(12):
+    for i in range(14):
         ref = f"54144{i:02d}"
         _item(conn, ref, manufacturer="901")
-        docs.append(_published(conn, "ACMECO"))
-        _prints(conn, docs[-1], [ref])
+        _prints(conn, _published(conn, "ACMECO"), [ref])
     conn.commit()
 
-    section = _links_card(client)
-    shown, folded = section.split("<details", 1)
-    assert shown.count('href="/documents/') == 10
+    shown, folded = _printed(client).split("<details", 1)
+    assert shown.count('href="/documents/') == 12
     assert folded.count('href="/documents/') == 2
-    assert "See all 12 documents" in _text(folded)
+    assert "See all 14 documents" in _text(folded)
 
 
 # --------------------------------------------------------------------------- #
@@ -1172,13 +1268,16 @@ def _filed(conn, canonical: str, refs: list[str], doc_type: str = "DoC",
     return doc_id
 
 
-def test_the_filed_card_is_not_shown_when_nothing_matches(client, conn):
+def test_the_filed_list_is_not_there_when_nothing_matches(client, conn):
     _maker(conn, "ACMECO", "901")
     _item(conn, "FM-1", manufacturer="901")
     _filed(conn, "ACMECO", ["NOTHING-LIKE-IT"])
     conn.commit()
 
-    assert 'id="today-filed"' not in client.get("/").text
+    body = client.get("/").text
+    assert 'id="today-filed"' not in body
+    tile = _tile(body, "filed")
+    assert tile.startswith("<div ") and "Nothing waiting" in _text(tile)
 
 
 def test_the_filed_card_names_each_document_its_label_and_the_item(client, conn):
@@ -1194,7 +1293,8 @@ def test_the_filed_card_names_each_document_its_label_and_the_item(client, conn)
     page = client.get("/").text
     section = _section(page, "today-filed")
     card = _text(section)
-    assert "Filed, but maybe ours 3" in card
+    assert "Filed, but maybe ours 3" in _text(_tile(page, "filed"))
+    assert "Filed, but maybe ours 3 documents" in card
     assert "Same number in Business Central · 1" in card
     assert "Number differs by a prefix · 1" in card
     assert "Number differs by leading zeros · 1" in card
@@ -1214,8 +1314,6 @@ def test_the_filed_card_names_each_document_its_label_and_the_item(client, conn)
     for d in (exact, zeros, prefix):
         assert f'href="/documents/{d}"' in section
     assert "See all" not in card
-    # the card sits after Link checks and before the coverage figure
-    assert page.index('id="today-links"') < page.index('id="today-filed"') < page.index('id="today-coverage"')
 
 
 def test_the_filed_card_suggests_a_number_with_a_suffix(client, conn):

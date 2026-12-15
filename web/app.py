@@ -4802,54 +4802,51 @@ def create_app(web_cfg: Web | None = None) -> FastAPI:
         return templates.TemplateResponse(request, "_result.html", ctx)
 
     @app.get("/", response_class=HTMLResponse)
-    def today(request: Request):
-        """Today: the office's first screen (spec § 4).
-
-        Four lists of what is waiting for a person, the failures they can do
-        something about, the coverage headline and the week's report. It
-        replaced the KPI board here on 2026-09-14; the board moved to
-        `/status`, where the operator group of the menu names it "System
-        status". The Link checks card loads just after the page, from
-        `today_link_checks` below. "Filed, but maybe ours" (2026-11-13) lists filed documents whose
-        printed numbers loosely match a BC item of their manufacturer
-        (`web/filed_matches.py`).
+    def today(request: Request, open: str | None = None):
+        """Today: the office's first screen (spec § 4), a board of tiles since
+        2026-12-15: one number per kind of work, a list under the board for the
+        kinds that have no page of their own, then the coverage headline and
+        the week's report. `open` names the list to show (`static/today.js`
+        writes it), so Back and a reload return to it; any other value opens
+        nothing. The KPI board this replaced on 2026-09-14 is `/status`.
 
         Every figure is the page's own figure, read through the helper that
         page reads it through -- `coverage_headline` (D4), `_expiring_counts`
         (D7), `missing_summary`, `failed_counts` -- so a number on Today and
         the list behind it cannot drift apart. Nothing here writes: the two
-        Failed buttons post to the routes `/dead` already owns.
+        Failed buttons post to the routes `/dead` already owns. Links to check
+        is `web/link_checks.py` (25 ms); Filed, but maybe ours is
+        `web/filed_matches.py`; Printed, not linked loads just after the page,
+        from `today_printed` below.
         """
         with _conn() as conn:
             ctx = {
                 "request": request,
+                "open": open,
                 "review": _review_summary(conn),
                 "missing": missing_summary(conn),
                 "expiring": _expiring_counts(conn),
                 "drafts": _drafts_waiting(conn),
                 "failed": failures.failed_counts(conn),
                 "coverage": coverage_headline(conn),
+                "links": link_checks.check(conn),
                 "filed": filed_matches.find(conn),
                 "bcfields": bc_url_card.find(conn),
                 "weeks": _recent_weeks(),
             }
         return templates.TemplateResponse(request, "today.html", ctx)
 
-    @app.get("/today/link-checks", response_class=HTMLResponse)
-    def today_link_checks(request: Request):
-        """Today's Link checks card, which the page asks for as soon as it has
-        loaded (htmx `load`). Link checks (2026-11-12) set every published
-        link against the manufacturer Business Central gives its item
-        (`web/link_checks.py`, 25 ms); Newer document, not linked and Printed,
-        not linked (2026-12-14) list items a published document prints but is
-        not linked to (`web/unlinked_items.py`, 274-406 ms on the server, over
-        the 200 ms spec 2026-12-14-link-recheck § 5.1 allows the page). Reads
-        only."""
+    @app.get("/today/printed", response_class=HTMLResponse)
+    def today_printed(request: Request, open: str | None = None):
+        """Today's Printed, not linked: the tile and, out of band, its list,
+        which the page asks for as soon as it has loaded (htmx `load`). Items a
+        published document prints but is not linked to (2026-12-14,
+        `web/unlinked_items.py`, 274-406 ms on the server, over the 200 ms spec
+        2026-12-14-link-recheck § 5.1 allows the page). Reads only."""
         with _conn() as conn:
-            ctx = {"request": request,
-                   "links": link_checks.check(conn),
+            ctx = {"request": request, "open": open,
                    "unlinked": unlinked_items.find(conn)}
-        return templates.TemplateResponse(request, "_today_links.html", ctx)
+        return templates.TemplateResponse(request, "_today_printed.html", ctx)
 
     @app.get("/status", response_class=HTMLResponse)
     def status_board(

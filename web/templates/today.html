@@ -1,141 +1,142 @@
 {% extends "base.html" %}
 {% import "_ui.html" as ui %}
 {% import "_filed_match.html" as fm %}
+{% import "_today.html" as td %}
 {% block title %}Today — Dentalia Compliance Registry{% endblock %}
 {% block content %}
-{#- Today (office UI redesign spec § 4): the office's first screen. Four lists
-    of what is waiting for a person, then the failures they can act on, then
-    the one figure the client asks for, then the week's report.
+{#- Today, the office's first screen (office UI redesign spec § 4; the board
+    since 2026-12-15, Denis: "the point of Today was to show numbers on what
+    can be done today, compacted, and expanded when we need to work on it").
 
-    Every number here is counted live and every number says what it counts
-    (spec § 1, rules 6 and 7). The four lists are ordered the way the day runs
-    and the same way the menu lists them.
+    Every piece of work is one tile, always in the same place, zero or not. The
+    first four link to the page where the work is done. The others open their
+    list under the board, one at a time (`static/today.js`), and the address
+    carries the open one so Back returns to it.
 
-    The four lists end in a plain text LINK, not a button (Denis, 2026-09-14).
-    A button on this page means the press changes something: the only two are
-    on Failed tasks, and both POST. Everything else here only navigates, and a
-    row of pill buttons down the page made four ordinary destinations look like
-    four decisions.
+    Every number is counted live and counts only what a person can act on:
+    what waits for a sync, a push or the developer is named in words. `| num`
+    is the shared thousands separator (`web/words.py`). -#}
 
-    `| num` is the shared thousands separator (`web/words.py`, registered in
-    `web/app.py`). "1460 of 4265" is a figure an office reader has to count
-    digits in; this page carried its own macro until slice P7a gave every
-    screen the one filter. -#}
-
-<h1>Today</h1>
-<p class="page-lede">What is waiting for you right now, newest counts every time
-  you open the page.</p>
-
-{#- The four lists sit in a grid, not a column (Denis, 2026-09-15): they are
-    four peers of the same shape, and stacked they pushed the coverage figure
-    and the week's report below the fold. The grid auto-fits, so a narrow
-    window gets one column back without a breakpoint of its own. -#}
-<div class="today-lists">
-
-<section class="card today-list" id="today-review">
-  <h2>Documents to review <span class="today-n">{{ review.n | num }}</span></h2>
-  <p>Documents the system found and will not publish without your decision.</p>
-  {% if review.n %}
-  <p class="hint">Oldest waiting since {{ review.oldest | day }}{% if review.top %} ·
-    {% for name, n in review.top %}{{ name }} {{ n | num }}{{ " · " if not loop.last }}{% endfor %}{% endif %}</p>
-  {% else %}
-  <p class="hint">Nothing waiting.</p>
-  {% endif %}
-  <p class="today-go"><a href="/staging">Start reviewing</a></p>
-</section>
-
-<section class="card today-list" id="today-missing">
-  <h2>Missing documents <span class="today-n">{{ missing.n | num }}</span></h2>
-  <p>Items the system searched for without finding a document. Upload one you
-    find, or have it search again.</p>
-  {% if missing.n %}
-  <p class="hint">{% if missing.oldest %}Oldest waiting since {{ missing.oldest | day }}{% endif %}{% if missing.top %}{{ " · " if missing.oldest }}
-    {% for name, n in missing.top %}{{ name }} {{ n | num }}{{ " · " if not loop.last }}{% endfor %}{% endif %}</p>
-  {% else %}
-  <p class="hint">Nothing waiting.</p>
-  {% endif %}
-  <p class="today-go"><a href="/missing">Open the list</a></p>
-</section>
-
-<section class="card today-list" id="today-expiring">
-  <h2>Expiring certificates <span class="today-n">{{ expiring.total | num }}</span></h2>
-  <p>Certificates that have lapsed or are about to. One line per certificate,
-    however many documents cite it.</p>
-  {#- D7: each figure names its own window, here and everywhere else it appears. -#}
-  <p class="hint">{{ expiring.soon | num }} {{ "lapses" if expiring.soon == 1 else "lapse" }}
-    in the next {{ EXPIRING_WINDOW_DAYS }} days ·
-    {{ expiring.recent | num }} lapsed in the last {{ EXPIRED_LOOKBACK_DAYS }} days</p>
-  <p class="today-go"><a href="/expiry">See which</a></p>
-</section>
-
-<section class="card today-list" id="today-drafts">
-  <h2>Renewal emails to send <span class="today-n">{{ drafts | num }}</span></h2>
-  <p>Written by the system from what is expiring. It never sends them: read,
-    edit, send from your own mailbox, then mark as sent.</p>
-  {% if not drafts %}<p class="hint">Nothing waiting.</p>{% endif %}
-  <p class="today-go"><a href="/drafts">Open drafts</a></p>
-</section>
-
-</div>
-
-{#- The Failed split, as three lines rather than a page (spec § 4). A line
-    whose count is zero is not rendered: a screen that lists "0 websites took
-    too long" every morning teaches people to skip the section. The two
-    buttons post to the routes /dead owns, so one implementation decides what
-    is retried, and each asks once, stating its count (rule 4). -#}
 {% set timeout = failed["timeout"] %}
 {% set gone = failed["dead-address"] %}
 {% set developer = failed["developer"] %}
-{% if timeout or gone or developer %}
-<section class="card" id="today-failed">
-  <h2>Failed tasks</h2>
-  {% if timeout %}
-  <p>{{ timeout | num }} supplier website{{ "" if timeout == 1 else "s" }} took too long to
-    answer. Usually temporary. Trying again often works.</p>
-  <form hx-post="/dead/retry-timeouts" hx-target="#today-retry-result" hx-swap="innerHTML"
-        hx-confirm="Try the {{ timeout | num }} again now?">
-    <button type="submit">Try the {{ timeout | num }} again</button>
-  </form>
-  <div id="today-retry-result" class="result"></div>
-  {% endif %}
+{% set lc = links %}
+{% set bc_sent = bcfields.rows | selectattr("status", "equalto", "sent") | list | length %}
+{% set bc_queued = bcfields.rows | selectattr("status", "equalto", "queued") | list | length %}
 
-  {% if gone %}
-  <p>{{ gone | num }} document address{{ "" if gone == 1 else "es" }}
-    {{ "no longer works" if gone == 1 else "no longer work" }}. Trying the same address
-    again would fail the same way. Searching again looks for each document's new address.</p>
-  <form hx-post="/dead/search-again" hx-target="#today-search-result" hx-swap="innerHTML"
-        hx-confirm="Search again for {{ 'this address' if gone == 1 else 'these ' ~ (gone | num) ~ ' addresses' }}? The system looks for where each document lives now.">
-    <button type="submit">Search again</button>
-  </form>
-  <div id="today-search-result" class="result"></div>
-  {% endif %}
+{% macro oldest(summary) -%}
+{% if not summary.n %}Nothing waiting
+{%- else %}{% if summary.oldest %}Oldest since {{ summary.oldest | day }}{% endif %}
+{%- for name, n in summary.top %}{{ " · " if summary.oldest or not loop.first }}{{ name }} {{ n | num }}{% endfor %}{% endif %}
+{%- endmacro %}
 
-  {% if developer %}
-  <p>{{ developer | num }} technical fault{{ "" if developer == 1 else "s" }}
-    {{ "is" if developer == 1 else "are" }} waiting for the developer.
-    Nothing to do here. <a href="/dead">What are they?</a></p>
+<h1>Today</h1>
+<p class="page-lede">What is waiting for you right now. A number counts only what you can act on.</p>
+
+<div class="today-board">
+  {% call td.page_tile("review", "Documents to review", review.n, "/staging", "Start reviewing") %}{{ oldest(review) }}{% endcall %}
+  {% call td.page_tile("missing", "Missing documents", missing.n, "/missing", "Open the list") %}{{ oldest(missing) }}{% endcall %}
+  {#- D7: each figure names its own window, here and everywhere else it appears. -#}
+  {% call td.page_tile("expiring", "Expiring certificates", expiring.total, "/expiry", "See which") -%}
+    {{ expiring.soon | num }} in the next {{ EXPIRING_WINDOW_DAYS }} days · {{ expiring.recent | num }} lapsed in the last {{ EXPIRED_LOOKBACK_DAYS }} days
+  {%- endcall %}
+  {% call td.page_tile("drafts", "Renewal emails to send", drafts, "/drafts", "Open drafts") -%}
+    {{ "Read, edit, then send from your own mailbox" if drafts else "Nothing waiting" }}
+  {%- endcall %}
+  {% call td.list_tile("links", "Links to check", lc.problems, lc.problems > 0, open) -%}
+    {% if lc.problems %}{% if lc.crossing_links %}{{ lc.crossing_links | num }} wrong maker{% endif %}
+    {%- if lc.unowned_links %}{{ " · " if lc.crossing_links }}{{ lc.unowned_links | num }} no maker{% endif %}
+    {%- elif lc.published %}All {{ td.some(lc.published, "published link") }} {{ "matches its" if lc.published == 1 else "match their" }} manufacturer
+    {%- else %}No published links yet{% endif %}
+  {%- endcall %}
+  {{ td.printed_waiting(open) }}
+  {% call td.list_tile("filed", "Filed, but maybe ours", filed.total, filed.total > 0, open) -%}
+    {{ "Documents with a number close to ours" if filed.total else "Nothing waiting" }}
+  {%- endcall %}
+  {% call td.list_tile("bc-fields", "Business Central fields", bcfields.rows | length - bc_sent - bc_queued, bcfields.rows | length > 0, open) -%}
+    {% if bc_sent or bc_queued %}{% if bc_sent %}{{ bc_sent | num }} sent, waiting for the next sync{% endif %}
+    {%- if bc_queued %}{{ " · " if bc_sent }}{{ bc_queued | num }} queued for the next push{% endif %}
+    {%- elif bcfields.rows %}Links that point at another item
+    {%- else %}Nothing waiting{% endif %}
+  {%- endcall %}
+  {#- Only what has a button is work for the office, and only then is there a
+      tile. A technical fault is the developer's: one line at the foot. -#}
+  {% if timeout or gone %}
+  {% call td.list_tile("failed", "Failed tasks", timeout + gone, true, open) -%}
+    {% if timeout %}{{ td.some(timeout, "website") }} timed out{% endif %}
+    {%- if gone %}{{ " · " if timeout }}{{ gone | num }} dead address{{ "" if gone == 1 else "es" }}{% endif %}
+  {%- endcall %}
+  {% endif %}
+</div>
+
+{#- Every published link against the manufacturer Business Central gives its
+    item (2026-11-12, web/link_checks.py). -#}
+{% if lc.problems %}
+{% set found = lc.crossing + lc.unowned %}
+{% macro link_rows(rows) -%}
+<div class="table-wrap"><table class="link-check-table">
+    <thead><tr><th>Document</th><th>Manufacturer</th><th>What looks wrong</th><th></th></tr></thead>
+    <tbody>
+    {% for f in rows %}
+    <tr>
+      <td>Doc {{ f.doc_id }} <span class="hint-inline">{{ f.doc_type | doc_type }}</span></td>
+      {% if f.others %}
+      <td>{{ f.manufacturer }}</td>
+      <td>{% for name, n in f.others %}{% if loop.first %}{{ td.some(n, "linked item") }} {{ "belongs" if n == 1 else "belong" }}{% else %}, {{ n | num }}{% endif %} to {{ name }}{% endfor %} in Business Central</td>
+      {% else %}
+      <td><span class="hint-inline">not confirmed</span></td>
+      <td>{{ td.some(f.links, "item") }} {{ "is" if f.links == 1 else "are" }} linked, but the document has no confirmed manufacturer</td>
+      {% endif %}
+      <td class="today-go"><a href="/documents/{{ f.doc_id }}">Open</a></td>
+    </tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+{%- endmacro %}
+<section {{ td.list_attrs("links", open) }}>
+  {{ td.list_head("links", "Links to check", td.some(lc.problems, "link")) }}
+  <p>Open the document and use Remove on the wrong item.</p>
+  {{ link_rows(found[:12]) }}
+  {% if found | length > 12 %}
+  <details class="filed-more">
+    <summary>See all {{ found | length | num }} documents</summary>
+    {{ link_rows(found[12:]) }}
+  </details>
   {% endif %}
 </section>
 {% endif %}
 
-{#- Link checks (2026-11-12, more 2026-12-14): `_today_links.html`, served by
-    `GET /today/link-checks` just after the page, because its two newer
-    sections take longer than Today may (web/unlinked_items.py). -#}
-<section class="card today-list" id="today-links" hx-get="/today/link-checks" hx-trigger="load" hx-swap="outerHTML" data-lazy>
-  <h2>Link checks</h2>
-  <p class="hint" data-lazy-status>Checking…</p>
+{#- Filled out of band by `_today_printed.html`. -#}
+<section {{ td.list_attrs("printed", none) }}></section>
+
+{#- Filed, but maybe ours (2026-11-13): filed documents with no item whose
+    printed numbers match, loosely, a Business Central number of their
+    manufacturer (web/filed_matches.py). It suggests and writes nothing: the
+    person opens the document and adds the item there. -#}
+{% if filed.total %}
+<section {{ td.list_attrs("filed", open) }}>
+  {{ td.list_head("filed", "Filed, but maybe ours", td.some(filed.total, "document")) }}
+  <p>Filed because no Business Central number matched. These print a number that is the same as,
+    or close to, one of the same manufacturer. Open one, check, and add the item if it is ours.</p>
+  {{ fm.key(filed.counts) }}
+  {{ fm.document_rows(filed.rows) }}
+  <p class="hint">A document leaves this list once it has an item,
+    or once you reject it. A number that is a word ("S-tip") can match by chance.
+    "Already covered" means the item has a current document of the same type.</p>
 </section>
+{% endif %}
 
 {#- Business Central fields (2026-12-08): items the last sync from Business
     Central saw holding another item's link, a card copied from a similar one
     (web/bc_url_card.py). The sync queues a reset for each; "Send now" posts
-    the item button with reset=1. Shown only when there is something on it. -#}
+    the item button with reset=1. -#}
 {% set bf = bcfields %}
 {% if bf.rows %}
-<section class="card today-list" id="today-bc-fields">
-  <h2>Business Central fields <span class="today-n">{{ bf.rows | length | num }} to correct</span></h2>
+<section {{ td.list_attrs("bc-fields", open) }}>
+  {{ td.list_head("bc-fields", "Business Central fields", td.some(bf.rows | length, "item")) }}
   <p>The sync of {{ bf.synced | day }} found item{{ "" if bf.rows | length == 1 else "s" }} whose Business Central
     link points at another item, usually a card copied from a similar item:</p>
+  <div class="table-wrap">
   <table>
     <thead><tr><th>Item</th><th>Link in Business Central points at</th><th>BC shows</th><th>Our values</th><th>Status</th><th></th></tr></thead>
     <tbody>
@@ -160,82 +161,60 @@
     {% endfor %}
     </tbody>
   </table>
-  <p class="hint">A row leaves this card when the next sync reads the item's own link back from Business Central.</p>
+  </div>
+  <p class="hint">A row leaves this list when the next sync reads the item's own link back from Business Central.</p>
 </section>
 {% endif %}
 
-{#- Filed, but maybe ours (2026-11-13): filed documents with no item whose
-    printed numbers match, loosely, a Business Central number of their
-    manufacturer (web/filed_matches.py). It suggests and writes nothing: the
-    person opens the document and adds the item there. Shown only when there
-    is something to look at. The first 12 rows show; the rest fold open in
-    place rather than on a page of their own. -#}
-{% if filed.total %}
-{% macro filed_rows(rows) -%}
-  <table class="filed-match-table">
-    <colgroup><col class="c-kind"><col class="c-doc"><col class="c-mfr"><col class="c-printed"><col><col class="c-go"></colgroup>
-    <thead><tr><th>Match</th><th>Document</th><th>Manufacturer</th><th>Printed</th><th>Business Central item</th><th></th></tr></thead>
-    <tbody>
-    {% for r in rows %}{% set m = r.match %}
-    <tr>
-      <td>{{ fm.chip(r.kind) }}</td>
-      {#- 970 of 1,045 filed documents are declarations: the type is named only
-          when it is something else, so the row stays one line. -#}
-      <td>Doc {{ r.doc_id }}{% if r.doc_type != "DoC" %} <span class="hint-inline">{{ r.doc_type | doc_type }}</span>{% endif %}
-        {%- if r.undated %} <span class="hint-inline">no issue date</span>{% endif %}</td>
-      <td>{{ r.manufacturer }}</td>
-      <td>{{ fm.number(m.printed_head, m.printed_match, m.printed_tail) }}</td>
-      <td>{{ fm.bc_item(m) }}
-        {%- if r.more %} <span class="hint-inline">+{{ r.more | num }} more</span>{% endif %}
-        {%- if r.covered %} <span class="hint-inline">{% if r.more %}· {% endif %}{% if r.matches | length == 1 %}already covered
-          {%- elif r.covered == r.matches | length %}all {{ r.covered | num }} already covered
-          {%- else %}{{ r.covered | num }} of {{ r.matches | length | num }} already covered{% endif %}</span>{% endif %}</td>
-      <td class="today-go"><a href="/documents/{{ r.doc_id }}">Open</a></td>
-    </tr>
-    {% endfor %}
-    </tbody>
-  </table>
-{%- endmacro %}
-<section class="card today-list" id="today-filed">
-  <h2>Filed, but maybe ours <span class="today-n">{{ filed.total | num }}</span></h2>
-  <p>Documents the system filed because no Business Central item number matched what
-    they print. These print a number that is the same as, or close to, a number of the
-    same manufacturer. Open one, check, and add the item if it is ours.</p>
-  <p class="match-key">
-    {% for kind, words in filed_words.items() if filed.counts[kind] %}
-    <span class="match-chip match-{{ kind }}">{{ words[0] }} · {{ filed.counts[kind] | num }}</span>
-    {% endfor %}
-  </p>
-  <div class="table-wrap">{{ filed_rows(filed.rows[:12]) }}</div>
-  {% if filed.total > 12 %}
-  <details class="filed-more">
-    <summary>See all {{ filed.total | num }}</summary>
-    <div class="table-wrap">{{ filed_rows(filed.rows[12:]) }}</div>
-  </details>
+{#- The two retries post to the routes /dead owns, so one implementation
+    decides what is retried, and each asks once, stating its count (rule 4).
+    A line whose count is zero is not rendered. -#}
+{% if timeout or gone %}
+<section {{ td.list_attrs("failed", open) }}>
+  {{ td.list_head("failed", "Failed tasks", td.some(timeout + gone, "task")) }}
+  {% if timeout %}
+  <p>{{ timeout | num }} supplier website{{ "" if timeout == 1 else "s" }} took too long to
+    answer. Usually temporary. Trying again often works.</p>
+  <form hx-post="/dead/retry-timeouts" hx-target="#today-retry-result" hx-swap="innerHTML"
+        hx-confirm="Try the {{ timeout | num }} again now?">
+    <button type="submit">Try the {{ timeout | num }} again</button>
+  </form>
+  <div id="today-retry-result" class="result"></div>
   {% endif %}
-  <p class="hint">A document leaves this list once it has an item,
-    or once you reject it. A number that is a word ("S-tip") can match by chance.
-    "Already covered" means the item has a current document of the same type.</p>
+
+  {% if gone %}
+  <p>{{ gone | num }} document address{{ "" if gone == 1 else "es" }}
+    {{ "no longer works" if gone == 1 else "no longer work" }}. Trying the same address
+    again would fail the same way. Searching again looks for each document's new address.</p>
+  <form hx-post="/dead/search-again" hx-target="#today-search-result" hx-swap="innerHTML"
+        hx-confirm="Search again for {{ 'this address' if gone == 1 else 'these ' ~ (gone | num) ~ ' addresses' }}? The system looks for where each document lives now.">
+    <button type="submit">Search again</button>
+  </form>
+  <div id="today-search-result" class="result"></div>
+  {% endif %}
 </section>
 {% endif %}
 
-<section class="card" id="today-coverage">
-  {#- D4, the figure to quote to Dentalia, from the one helper and the one
-      macro the System status board also renders -- the sentence has to read
-      identically wherever it appears. `coverage.total - coverage.covered` is
-      exactly the "No Declaration of Conformity" count on /coverage: both read
-      `_HAS_DECLARATION`. -#}
-  {{ ui.coverage_sentence(coverage) }}
-</section>
-
-<section class="card" id="today-weekly">
-  <h2>The week's report</h2>
-  {% if weeks %}
-  <p><a href="{{ weeks[0].href }}">{{ weeks[0].label }}</a>
-    {%- if weeks|length > 1 %} · before that <a href="{{ weeks[1].href }}">{{ weeks[1].label }}</a>{% endif %}</p>
-  {% else %}
-  <p class="hint">No weekly report yet. The first one appears after the weekly report runs.</p>
+<footer class="today-foot">
+  <section id="today-coverage">
+    {#- D4, the figure to quote to Dentalia, from the one helper and the one
+        macro the System status board also renders -- the sentence has to read
+        identically wherever it appears. `coverage.total - coverage.covered` is
+        exactly the "No Declaration of Conformity" count on /coverage: both read
+        `_HAS_DECLARATION`. -#}
+    {{ ui.coverage_sentence(coverage) }}
+  </section>
+  <section id="today-weekly">
+    {% if weeks %}
+    <p>Weekly report: {% for w in weeks[:2] %}<a href="{{ w.href }}">{{ w.label }}</a> · {% endfor %}<a href="/reports">all reports</a></p>
+    {% else %}
+    <p>No weekly report yet. The first one appears after the weekly report runs. <a href="/reports">All reports</a></p>
+    {% endif %}
+  </section>
+  {% if developer %}
+  <p>{{ developer | num }} technical fault{{ "" if developer == 1 else "s" }}
+    {{ "is" if developer == 1 else "are" }} waiting for the developer.
+    Nothing to do here. <a href="/dead">What are they?</a></p>
   {% endif %}
-  <p class="hint"><a href="/reports">All weekly reports</a></p>
-</section>
+</footer>
 {% endblock %}

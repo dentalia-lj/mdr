@@ -14,6 +14,7 @@
   <script src="{{ static_url('htmx.min.js') }}"></script>
   <script src="{{ static_url('item_picker.js') }}" defer></script>
   <script src="{{ static_url('retype.js') }}" defer></script>
+  <script src="{{ static_url('today.js') }}" defer></script>
   <script>
     // 400/422 responses carry a real error fragment we want swapped in, not
     // just an htmx:responseError event — verified against htmx 2.x docs
@@ -59,7 +60,7 @@
           target.firstChild.textContent = message;
           return;
         }
-        // A card loaded after the page (`data-lazy`, Today's Link checks,
+        // A card loaded after the page (`data-lazy`, Today's Printed, not linked,
         // 2026-12-14): the message replaces its "Checking..." line, marked
         // `data-lazy-status`, and the card keeps its heading.
         if (target && target.hasAttribute && target.hasAttribute("data-lazy")) {

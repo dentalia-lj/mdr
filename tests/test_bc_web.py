@@ -390,7 +390,35 @@ def test_the_status_follows_the_push(conn):
     assert got == {"Q1": "queued", "S1": "sent", "F1": "refused"}
 
 
-def test_the_card_is_on_today_only_when_there_is_something(client, conn):
+def test_the_tile_counts_only_what_still_has_to_be_sent(client, conn):
+    """A sent link waits for the next sync and a queued one for the next push:
+    nobody has to do anything, so neither is in the number."""
+    import re
+
+    for ref in ("Q1", "S1", "F1", "N1"):
+        _item(conn, ref)
+    _bc_sync(conn, when="now() - interval '2 minutes'")
+    for ref in ("Q1", "S1", "F1", "N1"):
+        _copied(conn, ref, "ORIG", when="now() - interval '1 minute'")
+    conn.execute(
+        "INSERT INTO job (type, payload, status, priority, dedupe_key) VALUES "
+        "('bc.push', %s, 'pending', 'delta', 'bc.push:reset:t')",
+        (psycopg.types.json.Jsonb({"run_id": "reset:1", "item_refs": ["Q1"], "reset": True}),))
+    for ref, status in (("S1", 204), ("F1", 400)):
+        conn.execute(
+            "INSERT INTO bc_push_log (item_ref, field, old_value, new_value, http_status, "
+            "response) VALUES (%s,'pteWarehouseURL',NULL,'x',%s,'')", (ref, status))
+    conn.commit()
+
+    page = client.get("/").text
+    tile = re.search(r'<button\b[^>]*id="tile-bc-fields".*?</button>', page, re.S)
+    assert tile, "rows to look at open under the board"
+    words = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", tile.group(0)))
+    assert "Business Central fields 2" in words
+    assert "1 sent, waiting for the next sync · 1 queued for the next push" in words
+
+
+def test_the_list_is_on_today_only_when_there_is_something(client, conn):
     _item(conn, "000 BCR1 000", "BIOREPAIR")
     _bc_sync(conn, when="now() - interval '1 minute'")
     conn.commit()

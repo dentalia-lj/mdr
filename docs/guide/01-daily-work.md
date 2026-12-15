@@ -17,10 +17,10 @@ Nothing here deletes a document.
 ## Every morning: open Today
 
 [Today](pages/today.md) is the screen you land on, and it is the whole round in
-one page: four lists, each with its count and its button, then the failures you
-can act on, then the coverage sentence and the week's report.
+one page: one tile for each kind of work, with its number, then the coverage
+sentence and the week's report. A pale tile has nothing for you.
 
-Work the lists in the order Today shows them. Each one feeds the next, so
+Work the tiles in the order Today shows them. Each one feeds the next, so
 clearing Review first means fewer things arrive in the others.
 
 ### 1. Review
@@ -58,9 +58,8 @@ lists all three.
 
 ### 3. Failed tasks
 
-**The numbers to watch:** the lines under *Failed tasks* on Today. A line
-you cannot see is a line at zero, and the whole section disappears when nothing
-has failed.
+**The number to watch:** the *Failed tasks* tile on Today. It is there only when
+there is something you can send again.
 
 Tasks the system tried repeatedly and gave up on, in three kinds. The first two
 have a button on Today itself; all three are explained on
@@ -141,7 +140,7 @@ Full instructions: [Emails received](pages/emails-in.md).
 ## What good looks like
 
 - Review at or near zero most days.
-- No *Failed tasks* section on Today at all, or only its developer line.
+- No *Failed tasks* tile on Today.
 - Coverage flat or rising.
 - Nothing in Expiry that you have not either chased or decided to let go.
 

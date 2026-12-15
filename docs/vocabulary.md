@@ -113,7 +113,7 @@ document must not sit in `staged`, because `staged` means "a human should
 confirm" and no human can confirm coverage of a product the company does not
 sell — the queue would only ever be rejected through, hiding the genuine work.
 Nothing is discarded (invariant 4): if the catalogue later gains the item, the
-document is already held, and Today's "Filed, but maybe ours" card lists it for a
+document is already held, and Today's "Filed, but maybe ours" list names it for a
 person to add. There is no automatic re-entry (ruled 2026-12-04).
 
 Manufacturer-scope certificates (ISO 13485 / QMS) are **not** `filed`. They name
