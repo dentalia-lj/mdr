@@ -39,6 +39,10 @@ dentalia-scaffold.zip
 # questions are answered against the contract, never from memory. Never committed.
 /docs/private/
 
+# Private Claude Code plugin "dentalia" (/dentalia:checkup, /dentalia:class-export).
+# Loads only in sessions started at this repo root. Reads production; never committed.
+/.claude/skills/
+
 # Playwright MCP scratch (page snapshots, console logs) written by whichever
 # session last drove a browser. Regenerable and per-run; never source.
 /.playwright-mcp/
