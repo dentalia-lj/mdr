@@ -790,3 +790,144 @@ def test_an_unchanged_item_is_not_reported_again(conn, sent):
 
     assert rep["mfr_code_unknown"] == 0
     assert sent == []
+
+
+# --------------------------------------------------------------------------- #
+# Manufacturers before items (ruling 2026-10-05). A BC read brings the
+# manufacturer list in first, so a new manufacturer's first item is grouped
+# under its name. Missing until 2026-12-28, when SDI (10207) arrived as a code.
+# --------------------------------------------------------------------------- #
+@pytest.fixture
+def no_playbooks(monkeypatch):
+    """The real playbooks claim codes this file's two-row master lacks."""
+    monkeypatch.setattr("app.playbooks.load_playbooks", lambda *a, **k: ())
+
+
+def _mfr(code, name):
+    return {"code": code, "name": name, "systemId": "x"}
+
+
+def _run_bc(conn, items, manufacturers, *, dry_run=False):
+    payload = {"source": "bc_odata", "ref": "odata", "catalogue": "LJ"}
+    if dry_run:
+        payload["dry_run"] = True
+    return ih.handle_ingest_run(
+        conn, {"id": 1, "payload": payload, "priority": "delta"},
+        cfg=_alert_cfg(), records=items, manufacturer_records=manufacturers)
+
+
+def _alias_of(conn, code):
+    row = conn.execute("SELECT canonical_name FROM manufacturer_alias WHERE raw_name=%s",
+                       (code,)).fetchone()
+    return row and row["canonical_name"]
+
+
+def test_a_new_manufacturer_is_added_before_its_first_item(conn, sent, no_playbooks):
+    rep = _run_bc(conn, [dict(_odata("8800535"), manufacturerCode="10207")],
+                  [_mfr("10207", "SDI")])
+
+    assert rep["manufacturers"]["added"] == [["10207", "SDI"]]
+    assert _alias_of(conn, "10207") == "SDI"
+    assert conn.execute(
+        "SELECT m.canonical_name FROM manufacturer m "
+        "JOIN manufacturer_bc_code c ON c.manufacturer_id = m.id "
+        "WHERE c.code='10207'").fetchone()["canonical_name"] == "SDI"
+    assert rep["mfr_code_unknown"] == 0
+    assert sent == []
+
+    from app.handlers.resolve import handle_resolve_group
+    job = conn.execute("SELECT * FROM job WHERE type='resolve.group'").fetchone()
+    handle_resolve_group(conn, job)
+    assert conn.execute(
+        "SELECT canonical_manufacturer FROM item_group").fetchone()[
+            "canonical_manufacturer"] == "SDI"
+
+
+def test_a_code_already_in_the_master_but_never_seeded_is_healed(conn, sent, no_playbooks):
+    """`vendor-master --apply` by hand without the seed and alias steps after it
+    (EKOM, 10204, waited nine days like that)."""
+    conn.execute("INSERT INTO vendor_master (code_source, code, name, import_batch) "
+                 "VALUES ('LJ', '10204', 'EKOM', 'by-hand')")
+    rep = _run_bc(conn, [], [_mfr("10204", "EKOM")])
+
+    assert rep["manufacturers"]["added"] == []
+    assert _alias_of(conn, "10204") == "EKOM"
+
+
+def test_a_renamed_manufacturer_stops_the_run_before_any_item(conn, sent, no_playbooks):
+    _run_bc(conn, [], [_mfr("011", "OLD NAME")])
+    with pytest.raises(Exception, match="011.*OLD NAME.*NEW NAME"):
+        with conn.transaction():
+            _run_bc(conn, [_odata("A1")], [_mfr("011", "NEW NAME"), _mfr("10207", "SDI")])
+
+    assert _mirror(conn, "A1") is None
+    assert _alias_of(conn, "011") == "OLD NAME"
+    assert _alias_of(conn, "10207") is None
+
+
+def test_a_seed_conflict_stops_the_run_and_names_it(conn, sent, no_playbooks):
+    """SDI's name already belongs to another manufacturer: a person decides."""
+    other = conn.execute("INSERT INTO manufacturer (canonical_name) VALUES ('OTHER') "
+                         "RETURNING id").fetchone()["id"]
+    conn.execute("INSERT INTO manufacturer_name (name_folded, name, manufacturer_id, kind) "
+                 "VALUES ('sdi', 'SDI', %s, 'alias')", (other,))
+    with pytest.raises(Exception, match="SDI"):
+        with conn.transaction():
+            _run_bc(conn, [_odata("A1")], [_mfr("10207", "SDI")])
+
+    assert _mirror(conn, "A1") is None
+    assert conn.execute("SELECT count(*) AS n FROM vendor_master").fetchone()["n"] == 0
+
+
+def test_a_dry_run_reports_manufacturers_and_writes_none(conn, sent, no_playbooks):
+    _run_bc(conn, [], [_mfr("011", "OLD NAME")])
+    rep = _run_bc(conn, [dict(_odata("N1"), manufacturerCode="10207")],
+                  [_mfr("011", "NEW NAME"), _mfr("10207", "SDI")], dry_run=True)
+
+    assert rep["manufacturers"]["added"] == [["10207", "SDI"]]
+    assert rep["manufacturers"]["renamed"] == [["011", "OLD NAME", "NEW NAME"]]
+    assert _alias_of(conn, "10207") is None
+    # The apply would add it first, so the preview does not call it unknown.
+    assert rep["mfr_code_unknown"] == 0
+
+
+def test_a_group_left_under_the_bare_code_is_reported_to_a_person(conn, sent, no_playbooks):
+    _alias(conn, "10207", source="self-seed")
+    conn.execute("UPDATE manufacturer_alias SET canonical_name='10207' WHERE raw_name='10207'")
+    conn.execute("INSERT INTO item_group (canonical_manufacturer) VALUES ('10207')")
+    rep = _run_bc(conn, [], [_mfr("10207", "SDI")])
+
+    assert rep["manufacturers"]["orphaned_groups"] == 1
+    assert len(sent) == 1 and "regroup" in sent[0][1]
+
+
+def test_an_unchanged_master_writes_nothing_again(conn, sent, no_playbooks):
+    _run_bc(conn, [], [_mfr("10207", "SDI")])
+    rep = _run_bc(conn, [], [_mfr("10207", "SDI")])
+
+    assert rep["manufacturers"] == {
+        "seen": 1, "added": [], "renamed": [], "disappeared": [], "orphaned_groups": 0}
+
+
+def test_the_worker_reads_the_manufacturer_page_before_the_item_page(
+        conn, sent, no_playbooks, monkeypatch):
+    urls = []
+
+    class FakeBc:
+        def __init__(self, *a, **k): pass
+
+        def get(self, url):
+            urls.append(url)
+            if url.endswith("/allmanufacturers"):
+                return {"value": [_mfr("10207", "SDI")]}
+            return {"value": [dict(_odata("8800535"), manufacturerCode="10207")]}
+
+        def close(self): pass
+
+    monkeypatch.setattr("app.adapters.bc_client.BcClient", FakeBc)
+    base = _alert_cfg()
+    cfg = dataclasses.replace(base, bc=dataclasses.replace(base.bc, base_url="http://bc/x"))
+    rep = _run(conn, "http://bc/x/allitems", source="bc_odata", cfg=cfg)
+
+    assert urls == ["http://bc/x/allmanufacturers", "http://bc/x/allitems"]
+    assert rep["mfr_code_unknown"] == 0 and rep["seen"] == 1

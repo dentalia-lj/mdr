@@ -267,8 +267,8 @@ def _cron_specs(sched) -> list[dict]:
         },
         {
             # 2026-12-09: the run a person started by hand every week since
-            # 2026-10-05. The sync itself finds copied links and
-            # unknown manufacturer codes; this row only says when it starts.
+            # 2026-10-05. The sync itself adds new
+            # manufacturers and finds copied links; this row only says when it starts.
             "key": "ingest.bc-weekly",
             "ledger": "ingest.bc-weekly",
             "label": "Business Central — weekly catalogue sync",
@@ -283,10 +283,10 @@ def _cron_specs(sched) -> list[dict]:
                 "emission is "
                 + ("ON" if sched.bc_ingest_enabled else "OFF")
                 + " (SCHEDULER_BC_INGEST_ENABLED), and does nothing either "
-                "while BC_BASE_URL is empty. Reads every item in Business "
-                "Central; an item holding another item's link is "
-                "queued for its own link, and an unknown manufacturer code "
-                "sends one alert"
+                "while BC_BASE_URL is empty. Adds manufacturers new in Business "
+                "Central, then reads every item; an item holding another item's link is "
+                "queued for its own link. A renamed manufacturer stops the "
+                "run before any item and sends an alert"
             ),
         },
     ]

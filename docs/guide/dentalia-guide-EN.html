@@ -4289,7 +4289,7 @@ tbody tr:last-child td{border-bottom:0}
 </tr>
 <tr>
 <td><strong>Business Central — weekly catalogue sync</strong></td>
-<td>Once a week, early on Monday, reads every item in Business Central and brings our product list up to date. An item holding another item's link (a copied card) is queued to get its own; an empty link is left alone. A manufacturer code we do not know sends one alert. Off until its switch is turned on</td>
+<td>Once a week, early on Monday, adds any manufacturer that is new in Business Central, then reads every item and brings our product list up to date. An item holding another item's link (a copied card) is queued to get its own; an empty link is left alone. If a manufacturer was renamed in Business Central, the sync stops before the items and sends an alert, so a developer can check it. Off until its switch is turned on</td>
 <td>No</td>
 </tr>
 </tbody></table></div>

@@ -43,5 +43,8 @@ on mid-week runs that week. No Run now button: `web` has no BC address.
 - Writing a link to an item whose link is empty (built and reverted the same
   day).
 - A brake on the number of resets.
-- Manufacturer sync inside the cron: it stays the manual step 0, started by
-  the alert.
+- ~~Manufacturer sync inside the cron: it stays the manual step 0, started by
+  the alert.~~ **Reversed 2026-12-28.** This contradicted the 2026-10-05 ruling
+  (manufacturers always before the items) and was never Denis's decision. SDI
+  (10207) arrived as a bare code because of it. The items read now adds new
+  manufacturers first (`app/manufacturer_sync.py`).

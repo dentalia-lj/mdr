@@ -148,7 +148,7 @@ Writes to BC are live since 2026-10-06 (`BC_WRITE_ENABLED=true`, first write on
 
 | What is missing | Where |
 |---|---|
-| **`allmanufacturers` has no browser route and no schedule.** The profile was corrected to the live shape (`code`, `name`, `systemId`; measured 2026-10-05) and `vendor-master --from-bc` reads it from the CLI. The `/import` manufacturer card still takes a file only, and nothing runs it weekly ([spec](../superpowers/specs/2026-10-05-bc-weekly-sync-design.md)) | `app/cli.py::cmd_vendor_master`, `web/templates/import.html` |
+| **`allmanufacturers` has no browser route.** The profile was corrected to the live shape (`code`, `name`, `systemId`; measured 2026-10-05) and `vendor-master --from-bc` reads it from the CLI. The `/import` manufacturer card still takes a file only. Every BC items read adds new manufacturers by itself (2026-12-28); a renamed one still needs the CLI | `app/cli.py::cmd_vendor_master`, `web/templates/import.html` |
 
 ## Alerting — the last mile cannot be closed from inside (2026-09-07)
 

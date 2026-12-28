@@ -754,9 +754,12 @@ zero:
 
 **Weekly sync, by hand** (Denis, 2026-10-05). Since 2026-12-09 the
 `ingest.bc-weekly` cron runs the same items read every Monday once
-`SCHEDULER_BC_INGEST_ENABLED=true` ([spec](superpowers/specs/2026-12-09-bc-weekly-sync-cron.md));
-an unknown manufacturer code then arrives as an alert, and the fix is step 0
-below followed by `python -m app.cli regroup --manufacturer <code>`. The steps
+`SCHEDULER_BC_INGEST_ENABLED=true` ([spec](superpowers/specs/2026-12-09-bc-weekly-sync-cron.md)).
+Since 2026-12-28 every BC items read, by cron or by hand, adds the manufacturers
+new in BC first (`app/manufacturer_sync.py`), so step 0 below is needed only for
+a renamed manufacturer. An unknown-code alert now means the code is missing from,
+or nameless in, BC's own manufacturer list; once BC has it, re-run the sync and
+then `python -m app.cli regroup --manufacturer <code>`. The steps
 here stay for a run by hand. On the server, in `/srv/compliance/app`. CLI only: the `/ingest`
 form's `bc_odata` option cannot build the address and always fails
 ([limits](dev/limits.md)).
@@ -779,6 +782,13 @@ docker compose exec -T worker python -m app.cli playbooks sync
 A code BC adds gets its `manufacturer` row only from the seed; without it the new
 manufacturer has no entity page and no name row (EKOM, code 10204, waited from
 2026-10-05 to 2026-10-14).
+
+**A renamed manufacturer.** When BC renames a code, the sync job fails before it
+reads any item and the alert names the code, the old name and the new one. Check
+which items carry the code, apply step 0 with `--allow-renames`, regroup the
+items filed under the old name, then re-run the job from Failed tasks. The same
+goes for a new manufacturer whose name or code conflicts with one we have: the
+alert names the conflict.
 
 A renamed code is refused unless `--allow-renames`; read
 [deployment § 6.2](dev/deployment.md#62-step-2-the-manufacturer-master) before using

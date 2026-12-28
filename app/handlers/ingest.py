@@ -33,6 +33,9 @@ At-least-once delivery: a re-run over unchanged content upserts nothing and emit
 nothing (the diff), and any resolve.group it would emit is dedupe-guarded — so a
 crash-and-retry is safe.
 
+A read from the BC API brings BC's manufacturer list in first
+(`app/manufacturer_sync.py`, ruling 2026-10-05); file imports carry none.
+
 Two payload shapes reach this handler. The scheduler and the /ingest form send
 `{source: 'csv'|'bc_odata', ref, catalogue}` and it writes. The /import upload
 form sends `{source: 'upload', ref: {upload_id}, catalogue, dry_run}` TWICE --
@@ -56,7 +59,9 @@ import logging
 
 from app import alerts
 from app import import_spool
+from app import manufacturer_sync
 from app import queue
+from app import vendor_master
 from app.adapters import source as src
 from app.bc_fields import is_foreign_url
 from app.config import Config, load_config
@@ -126,7 +131,8 @@ def _mirror_tuple(row: src.NormalizedRow):
 
 
 def handle_ingest_run(conn, job: dict, cfg: Config | None = None,
-                      *, records: list[dict] | None = None) -> dict:
+                      *, records: list[dict] | None = None,
+                      manufacturer_records: list[dict] | None = None) -> dict:
     cfg = cfg or load_config()
     payload = job["payload"]
     priority = job.get("priority", "sweep")
@@ -148,6 +154,13 @@ def handle_ingest_run(conn, job: dict, cfg: Config | None = None,
 
         client = BcClient(cfg.bc.base_url, username=cfg.bc.username,
                           password=cfg.bc.password)
+        manufacturer_records = vendor_master.fetch_odata(client, cfg.bc.base_url)
+
+    # Manufacturers before items (ruling 2026-10-05), in this transaction.
+    # Raises when a person has to decide, and then no item is read.
+    mfr_sync = None
+    if manufacturer_records is not None:
+        mfr_sync = manufacturer_sync.sync(conn, manufacturer_records, dry_run=dry_run)
 
     adapter = src.make_source_adapter(
         payload, cfg.ingest, imports_dir=cfg.web.imports_dir, records=records,
@@ -170,6 +183,9 @@ def handle_ingest_run(conn, job: dict, cfg: Config | None = None,
     # RESOLVE files such an item under the bare code and writes `code -> code`
     # as `self-seed`, which is why that row does not count as known.
     known_codes: dict[str, bool] = {}
+    if dry_run and mfr_sync:
+        # The apply adds these before it reads an item.
+        known_codes = {code: True for code, name in mfr_sync["added"] if name}
     unknown_codes: dict[str, int] = {}
 
     def _code_known(code: str) -> bool:
@@ -321,12 +337,24 @@ def handle_ingest_run(conn, job: dict, cfg: Config | None = None,
     # One line to a person per run, never per item. `notify` never raises and
     # is silent with no webhook set.
     if unknown_codes and not dry_run:
+        fix = ("Run the manufacturers step (runbook, weekly sync step 0), then "
+               if mfr_sync is None else
+               "Business Central's manufacturer list has no name for them: add it "
+               "there, re-run the sync, then ")
         codes = ", ".join(f"{c} ({n})" for c, n in sorted(unknown_codes.items()))
         alerts.notify(
             cfg.alerts.webhook_url, "Dentalia: unknown manufacturer code",
             f"The catalogue sync met manufacturer codes we do not know: {codes}. "
-            "Their items are grouped under the bare code. Run the manufacturers "
-            "step (runbook, weekly sync step 0), then "
+            f"Their items are grouped under the bare code. {fix}"
+            "`python -m app.cli regroup --manufacturer <code>`.",
+            priority=alerts.HIGH)
+
+    if mfr_sync and mfr_sync["orphaned_groups"]:
+        alerts.notify(
+            cfg.alerts.webhook_url, "Dentalia: items under a bare manufacturer code",
+            f"The catalogue sync now knows {mfr_sync['orphaned_groups']} group(s)' "
+            "manufacturer, but they were made before it did and still carry the code. "
+            "Find them with `python -m app.cli manufacturers seed` (dry run), then "
             "`python -m app.cli regroup --manufacturer <code>`.",
             priority=alerts.HIGH)
 
@@ -339,6 +367,8 @@ def handle_ingest_run(conn, job: dict, cfg: Config | None = None,
     report = out["counts"]
     report["skipped_sample"] = out["samples"].get("skipped", [])
     report["dry_run"] = dry_run
+    if mfr_sync is not None:
+        report["manufacturers"] = mfr_sync
     if dry_run:
         # The runner keys on exactly "anomalies". A preview changed nothing, so
         # it must not write the standing ledger -- otherwise the apply counts

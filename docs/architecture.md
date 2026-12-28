@@ -70,7 +70,7 @@ Thirty-two migration files (numbered through `031_extraction_playbook_rev.sql`),
 | `014_evidence_rev.sql` | `evidence.extract_rev`: a re-extraction's evidence is scoped to the revision that produced it, never a stale rev (gap `gate-evidence`) |
 | `014_upload.sql` | `upload.ingest` job type + `upload_inbox` transient spool (web-document-upload slice) — `dentalia_api` gets INSERT + sequence USAGE only, worker keeps SELECT/DELETE |
 | `015_supersession.sql` | `document.supersedes`: persisted VALIDATE's computed supersession target at production transition (gap `gate-c6`); no longer written since 071 |
-| `016_vendor_master.sql` | `vendor_master`: mirror of BC's manufacturer code -> name master (390 rows); read only by `playbooks sync` |
+| `016_vendor_master.sql` | `vendor_master`: mirror of BC's manufacturer code -> name master (390 rows); read by `playbooks sync`, and by the BC items read, which adds new codes first (2026-12-28) |
 | `017_manufacturer_alias_source.sql` | `manufacturer_alias.source`: provenance tag (`self-seed` / `vendor-master` / `playbook`) for each alias row |
 | `018_document_text.sql` | `document_text`: parsed PDF text per content hash, written by `extract.doc` before the tier ladder runs (`app/extract/text_store.py`) |
 | `019_job_result.sql` | `job.result` jsonb: a handler's `Result` envelope (counts/samples/notes/anomalies), persisted by `queue.finish` in the same transaction as the status flip; `data_anomaly`: standing ledger of catalogue weirdness keyed `(kind, subject)`, `kind` a closed vocabulary mirrored in `app/results.py` `ANOMALY_KINDS` |

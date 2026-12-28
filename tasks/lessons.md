@@ -268,3 +268,8 @@ the whole table, not only the task that just changed.
 - Rule: Denis alone runs a push or a deploy to the Dentalia server. "deploy" in his message means he is doing it or wants the command, never that I run it. I give the exact command and the undo, and afterwards I may run read-only checks.
 - Why: on "pushed, deploy" I sent the ssh deploy command myself. The hook blocked it and nothing ran, but he had already deployed and said "i deployed, never you".
 - How to apply: My part is the command, then verification (deploy.log line, HEAD, `docker compose ps`).
+
+## 2026-12-28 Check a "not built" line against the rulings before writing "by decision"
+- Rule: a spec may say "not built, by decision" only when `docs/decisions.md` or Denis's own message says so. If the omission was my proposal, write "proposed" and name it in the approval question.
+- Why: the weekly sync cron left out manufacturers "by decision". Denis never decided that, and the 2026-10-05 ruling said the opposite. SDI (10207) then arrived as a bare code.
+- How to apply: before a spec goes for approval, grep `docs/decisions.md` for the subject of every line under "Not built".

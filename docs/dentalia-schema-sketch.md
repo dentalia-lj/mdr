@@ -1073,7 +1073,7 @@ it, and the write is a worker's.
 
 | queue tag | reads | writes |
 |---|---|---|
-| ingest.run | (source file / BC API), import_inbox (spool read, `source=upload`, added 2026-08-25 — leaves the row on a `dry_run` preview) | item_mirror, import_inbox (consume on non-dry-run apply; opportunistic GC) |
+| ingest.run | (source file / BC API), import_inbox (spool read, `source=upload`, added 2026-08-25 — leaves the row on a `dry_run` preview) | item_mirror, import_inbox (consume on non-dry-run apply; opportunistic GC); `bc_odata` apply also vendor_master, manufacturer, manufacturer_bc_code, manufacturer_name, manufacturer_alias (additions only, 2026-12-28) |
 | resolve.group | item_mirror, manufacturer_alias, item_group(_refs), document (current) | item_group(+member incl. mfr_ref), manufacturer_alias, grouping_suggestion |
 | discover.group | item_group(_refs), fetch_log, eudamed_mirror, manufacturer* | discovery_log, manual_task (dead-end push + stale-task resolve) |
 | fetch.url | fetch_log | fetch_log, domain_lease (politeness upsert + `needs_playwright` flag), archive files |
